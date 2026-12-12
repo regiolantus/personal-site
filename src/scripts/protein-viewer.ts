@@ -31,7 +31,12 @@ export async function mountProteinViewer(stage: HTMLElement): Promise<void> {
 
   let viewer;
   try {
-    viewer = createViewer(stage, { backgroundAlpha: 0, antialias: true });
+    // clear to black, not 3Dmol's default white: where OffscreenCanvas exists
+    // (desktop Chrome) frames reach the page through an ImageBitmap that reads
+    // the unpremultiplied clear color as premultiplied, so white at alpha 0
+    // shows as solid white. black at alpha 0 is transparent either way, and the
+    // matching black fog suits the dark panel.
+    viewer = createViewer(stage, { backgroundColor: "black", backgroundAlpha: 0, antialias: true });
   } catch {
     return fail("Your browser can't show 3D graphics here (WebGL is off).");
   }

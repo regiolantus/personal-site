@@ -5,3 +5,5 @@ TURNSTILE_SECRET=1x0000000000000000000000000000000AA
 # DISCORD_WEBHOOK_URL=
 # optional: token the anki add-on sends to POST /api/anki (anki-addon/README.md).
 # ANKI_TOKEN=
+# optional: password for the unlisted page at /howdidyoufindthis.
+# HIDDEN_PAGE_PASSWORD=

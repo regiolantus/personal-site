@@ -40,6 +40,25 @@ other scripts:
 - `npm run db:migrate:remote`: apply migrations to the production db
 - `npm run deploy`: build and deploy by hand
 
+## tests
+
+```sh
+npm test               # api routes, server code, components, browser scripts
+npm run test:coverage  # same, with a coverage report in coverage/
+npm run test:live      # real deezer, listenbrainz, github and turnstile apis
+npm run test:addon     # the anki add-on (python 3, stdlib only)
+```
+
+| path | what |
+| --- | --- |
+| `test/server/` | api routes and `src/server/`, in node. `cloudflare:workers` is swapped for `test/helpers/cloudflare-workers.ts`, and D1 for an in-memory sqlite db with `migrations/` applied (`test/helpers/d1.ts`). third-party apis are faked per test (`test/helpers/fetch.ts`) |
+| `test/components/` | renders the real components into `test/client/fixtures/`. after changing a component's markup, run `npm test -- -u` to refresh them |
+| `test/client/` | browser scripts (comments, heatmap) in happy-dom, mounted on those fixtures |
+| `test/live/` | contract tests against the real third-party apis; set `LIVE_DISCORD_WEBHOOK_URL` to also post a test message to a webhook |
+| `anki-addon/tests/` | the add-on's payload, send and hooks, with anki stubbed and a real sqlite revlog |
+
+ci runs `npm test` and the add-on tests on every push (`.github/workflows/test.yml`), the live tests weekly, and `deploy.yml` deploys only when `npm test` passes.
+
 ## first deploy
 
 1. `npx cf auth login`

@@ -1,7 +1,12 @@
 /* a year-long, week-per-column heatmap card (github, anki), and the weekday-by-hour punchcard at the end; same frosted panel as the now-playing card. */
 .heatmap {
-  /* one hue for magnitude: the site's orange, stepped up from the panel's dark */
-  --hm-accent: #eb743b;
+  /* one hue for magnitude: blue, rising in lightness from the panel's dark so
+     busier cells read brighter. hue drifts a little toward cyan at the top step
+     so it stays vivid instead of washing out to lavender. */
+  --hm-1: oklch(0.40 0.08 255);
+  --hm-2: oklch(0.53 0.12 252);
+  --hm-3: oklch(0.67 0.14 245);
+  --hm-4: oklch(0.83 0.11 230);
   --hm-empty: rgba(255, 255, 255, 0.09);
   --hm-gap: 3px;
 
@@ -111,10 +116,10 @@ a.hm-total:hover {
   background: var(--hm-empty);
 }
 
-.hm-cell[data-level="1"] { background: color-mix(in oklab, var(--hm-accent) 35%, #2a2421); }
-.hm-cell[data-level="2"] { background: color-mix(in oklab, var(--hm-accent) 58%, #2a2421); }
-.hm-cell[data-level="3"] { background: color-mix(in oklab, var(--hm-accent) 80%, #2a2421); }
-.hm-cell[data-level="4"] { background: color-mix(in oklab, var(--hm-accent), #ffd2b5 22%); }
+.hm-cell[data-level="1"] { background: var(--hm-1); }
+.hm-cell[data-level="2"] { background: var(--hm-2); }
+.hm-cell[data-level="3"] { background: var(--hm-3); }
+.hm-cell[data-level="4"] { background: var(--hm-4); }
 
 .hm-grid .hm-cell:hover {
   outline: 1px solid rgba(255, 255, 255, 0.85);

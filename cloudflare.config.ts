@@ -23,6 +23,9 @@ export default defineConfig({
       // bearer token the anki add-on (anki-addon/) sends to POST /api/anki.
       // unset: the route refuses every push.
       ANKI_TOKEN: bindings.secret(),
+      // password for the unlisted page at /howdidyoufindthis (src/server/hidden-page.ts).
+      // unset: the page refuses every password. changing it signs everyone out.
+      HIDDEN_PAGE_PASSWORD: bindings.secret(),
     },
   },
 });

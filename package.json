@@ -6,7 +6,12 @@
     "dev": "npm run db:migrate:local && astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "cf workers types && astro check && tsc -p src/pages/api",
+    "check": "cf workers types && astro check && tsc -p src/pages/api && tsc -p test",
+    "test": "vitest run --project server --project components --project client",
+    "test:watch": "vitest --project server --project components --project client",
+    "test:coverage": "vitest run --project server --project components --project client --coverage",
+    "test:live": "vitest run --project live",
+    "test:addon": "python -B -m unittest discover -s anki-addon/tests -t anki-addon",
     "db:migrate:local": "node scripts/d1-migrate.ts --local",
     "db:migrate:remote": "node scripts/d1-migrate.ts",
     "deploy": "astro build && cf deploy --prebuilt"
@@ -14,8 +19,12 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@types/leaflet": "^1.9.23",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "cf": "^1.1.0",
-    "typescript": "^6.0.3"
+    "happy-dom": "^21.0.4",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",

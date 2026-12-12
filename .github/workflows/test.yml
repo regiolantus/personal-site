@@ -1,0 +1,53 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+  # weekly, to catch a third-party api changing under the site.
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - run: npm ci
+
+      - name: Site tests
+        run: npm test
+
+      - name: Anki add-on tests
+        run: npm run test:addon
+
+  # real deezer, listenbrainz, github and turnstile (test keys); no secrets needed.
+  live:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Third-party api contract tests
+        run: npm run test:live

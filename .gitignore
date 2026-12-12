@@ -14,3 +14,6 @@ dist/
 # local secrets
 .dev.vars
 .secrets
+
+# test coverage reports (npm run test:coverage)
+coverage/

@@ -14,12 +14,38 @@ import ListeningHours from "../components/ListeningHours.astro";
 <p class="lede">If you found this, you're probably pretty cool.</p>
 <LocalTime />
 
-<NowPlaying />
-
-<ListeningHours />
-
-<GithubActivity />
-
-<AnkiActivity />
+<div class="home-grid">
+  <div class="home-col">
+    <NowPlaying />
+    <ListeningHours />
+  </div>
+  <div class="home-col">
+    <GithubActivity />
+    <AnkiActivity />
+  </div>
+</div>
 </Default>
 
+<style>
+  /* .main is a flex column, so its children's margins never collapse; the
+     columns are flex columns too, keeping the widgets spaced as before */
+  .home-col {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* wide screens: the listening widgets and the year-long heatmaps sit side by
+     side instead of one long stack. the heatmap column claims its full 760px
+     first (narrower, its weeks start to scroll); the music column takes the
+     rest. the cap keeps the two columns together on very wide screens.
+     below the breakpoint the columns stack, in the same order as before. */
+  @media (min-width: 1400px) {
+    .home-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 1fr) minmax(0, 760px);
+      column-gap: 2.5rem;
+      align-items: start;
+      max-width: 1260px;
+    }
+  }
+</style>

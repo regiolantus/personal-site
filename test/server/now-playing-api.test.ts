@@ -1,0 +1,266 @@
+// /api/now-playing (listenbrainz + deezer) and /api/preview (deezer clip redirect).
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { NowPlayingResponse } from "../../src/types/now-playing";
+import { call, quietErrors } from "../helpers/api";
+import { json, mockFetch, type FetchMock } from "../helpers/fetch";
+
+const LB = "https://api.listenbrainz.org/1/user/regiolantus";
+const PLAYING = `${LB}/playing-now`;
+const LISTENS = `${LB}/listens`;
+const SEARCH = "https://api.deezer.com/search";
+const TRACK = "https://api.deezer.com/track/";
+
+const REL = "a1b2c3d4-e5f6-4789-8abc-def012345678";
+
+let net: FetchMock;
+
+beforeEach(() => {
+  vi.resetModules();
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-06-15T12:00:00Z") });
+  net = mockFetch();
+});
+afterEach(() => vi.useRealTimers());
+
+function lbListen(meta: Record<string, unknown> = {}, extra: Record<string, unknown> = {}) {
+  return {
+    payload: {
+      listens: [
+        {
+          listened_at: 1_781_524_800,
+          track_metadata: { artist_name: "Radiohead", track_name: "Reckoner", release_name: "In Rainbows", ...meta },
+          ...extra,
+        },
+      ],
+    },
+  };
+}
+
+function deezerTrack(id: number, title = "Reckoner", artist = "Radiohead") {
+  return {
+    id,
+    title,
+    link: `https://www.deezer.com/track/${id}`,
+    preview: `https://cdnt-preview.dzcdn.net/${id}.mp3`,
+    artist: { name: artist },
+    album: { cover_medium: `https://cdn-images.dzcdn.net/${id}.jpg` },
+  };
+}
+
+async function nowPlaying(): Promise<{ res: Response; body: NowPlayingResponse }> {
+  const { GET } = await import("../../src/pages/api/now-playing");
+  const res = await call(GET, "/api/now-playing");
+  return { res, body: (await res.json()) as NowPlayingResponse };
+}
+
+describe("GET /api/now-playing", () => {
+  it("joins the latest listen with its deezer search match", async () => {
+    net.on(PLAYING, { payload: { listens: [] } });
+    net.on(LISTENS, lbListen({ mbid_mapping: { caa_release_mbid: REL } }));
+    net.on(SEARCH, { data: [deezerTrack(77)] });
+    const { res, body } = await nowPlaying();
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("public, max-age=30");
+    expect(body).toEqual({
+      track: {
+        name: "Reckoner",
+        artist: "Radiohead",
+        album: "In Rainbows",
+        url: "https://www.deezer.com/track/77",
+        // deezer's cover wins over the cover art archive's.
+        image: "https://cdn-images.dzcdn.net/77.jpg",
+        nowPlaying: false,
+        playedAt: new Date(1_781_524_800_000).toISOString(),
+        preview: { deezerId: 77 },
+      },
+    });
+  });
+
+  it("uses the exact deezer track musicbrainz links, without searching", async () => {
+    net.on(PLAYING, { payload: { listens: [] } });
+    net.on(LISTENS, lbListen({ mbid_mapping: { url_rels: [{ type: "streaming", url: "https://www.deezer.com/track/555" }] } }));
+    net.on(`${TRACK}555`, deezerTrack(555));
+    const { body } = await nowPlaying();
+    expect(body.track?.preview).toEqual({ deezerId: 555 });
+    expect(net.calls(SEARCH)).toHaveLength(0);
+  });
+
+  it("searches when the linked deezer track has no preview", async () => {
+    net.on(PLAYING, { payload: { listens: [] } });
+    net.on(LISTENS, lbListen({ mbid_mapping: { url_rels: [{ type: "x", url: "https://www.deezer.com/track/555" }] } }));
+    net.on(`${TRACK}555`, { error: { code: 800, message: "no data" } });
+    net.on(SEARCH, { data: [deezerTrack(9)] });
+    expect((await nowPlaying()).body.track?.preview).toEqual({ deezerId: 9 });
+  });
+
+  it("keeps the listen's own link over deezer's", async () => {
+    net.on(PLAYING, { payload: { listens: [] } });
+    net.on(LISTENS, lbListen({ additional_info: { origin_url: "https://open.spotify.com/track/x" } }));
+    net.on(SEARCH, { data: [deezerTrack(1)] });
+    expect((await nowPlaying()).body.track?.url).toBe("https://open.spotify.com/track/x");
+  });
+
+  it("falls back to cover art archive art and no preview when deezer has no match", async () => {
+    net.on(PLAYING, { payload: { listens: [] } });
+    net.on(LISTENS, lbListen({ mbid_mapping: { caa_release_mbid: REL } }));
+    net.on(SEARCH, { data: [] });
+    const { body } = await nowPlaying();
+    expect(body.track).toMatchObject({
+      image: `https://coverartarchive.org/release/${REL}/front-250`,
+      preview: null,
+      url: null,
+    });
+  });
+
+  it("marks a song still playing", async () => {
+    net.on(PLAYING, lbListen({}, { playing_now: true, listened_at: undefined }));
+    net.on(LISTENS, lbListen({ track_name: "Older" }));
+    net.on(SEARCH, { data: [] });
+    expect((await nowPlaying()).body.track).toMatchObject({ name: "Reckoner", nowPlaying: true, playedAt: null });
+  });
+
+  it("returns a null track for an account with no listens", async () => {
+    net.on(PLAYING, { payload: { listens: [] } });
+    net.on(LISTENS, { payload: { listens: [] } });
+    expect((await nowPlaying()).body).toEqual({ track: null });
+  });
+
+  it("still answers when deezer is down, and retries deezer next time", async () => {
+    const errors = quietErrors();
+    net.on(PLAYING, { payload: { listens: [] } });
+    net.on(LISTENS, lbListen());
+    net.on(SEARCH, json({}, 503));
+    const { GET } = await import("../../src/pages/api/now-playing");
+    const first = (await (await call(GET, "/api/now-playing")).json()) as NowPlayingResponse;
+    expect(first.track?.preview).toBeNull();
+    expect(errors).toHaveBeenCalled();
+
+    vi.setSystemTime(Date.now() + 31_000);
+    net.on(SEARCH, { data: [deezerTrack(3)] });
+    const second = (await (await call(GET, "/api/now-playing")).json()) as NowPlayingResponse;
+    expect(second.track?.preview).toEqual({ deezerId: 3 });
+  });
+
+  it("reuses an answer for 30 seconds", async () => {
+    net.on(PLAYING, { payload: { listens: [] } });
+    net.on(LISTENS, () => json(lbListen()));
+    net.on(SEARCH, { data: [] });
+    const { GET } = await import("../../src/pages/api/now-playing");
+    await call(GET, "/api/now-playing");
+    vi.setSystemTime(Date.now() + 29_000);
+    await call(GET, "/api/now-playing");
+    expect(net.calls(LISTENS)).toHaveLength(1);
+    vi.setSystemTime(Date.now() + 2_000);
+    await call(GET, "/api/now-playing");
+    expect(net.calls(LISTENS)).toHaveLength(2);
+  });
+
+  it("remembers a song's deezer match across listenbrainz refreshes", async () => {
+    net.on(PLAYING, { payload: { listens: [] } });
+    net.on(LISTENS, () => json(lbListen()));
+    net.on(SEARCH, { data: [deezerTrack(4)] });
+    const { GET } = await import("../../src/pages/api/now-playing");
+    await call(GET, "/api/now-playing");
+    vi.setSystemTime(Date.now() + 60_000);
+    await call(GET, "/api/now-playing");
+    expect(net.calls(SEARCH)).toHaveLength(1);
+  });
+
+  it("remembers a song with no match too", async () => {
+    net.on(PLAYING, { payload: { listens: [] } });
+    net.on(LISTENS, () => json(lbListen()));
+    net.on(SEARCH, { data: [] });
+    const { GET } = await import("../../src/pages/api/now-playing");
+    await call(GET, "/api/now-playing");
+    vi.setSystemTime(Date.now() + 60_000);
+    await call(GET, "/api/now-playing");
+    expect(net.calls(SEARCH)).toHaveLength(1);
+  });
+
+  it("shares one upstream request between concurrent visitors", async () => {
+    net.on(PLAYING, { payload: { listens: [] } });
+    net.on(LISTENS, () => json(lbListen()));
+    net.on(SEARCH, { data: [] });
+    const { GET } = await import("../../src/pages/api/now-playing");
+    await Promise.all([1, 2, 3, 4].map(() => call(GET, "/api/now-playing")));
+    expect(net.calls(LISTENS)).toHaveLength(1);
+  });
+
+  it("answers 502 when listenbrainz is down and nothing is cached", async () => {
+    quietErrors();
+    net.on(PLAYING, json({}, 503));
+    net.on(LISTENS, json({}, 503));
+    const { res, body } = await nowPlaying();
+    expect(res.status).toBe(502);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(body).toEqual({ track: null, error: "Could not load listens" });
+  });
+
+  it("serves the stale answer when listenbrainz goes down later", async () => {
+    quietErrors();
+    net.on(PLAYING, { payload: { listens: [] } });
+    net.on(LISTENS, lbListen());
+    net.on(SEARCH, { data: [] });
+    const { GET } = await import("../../src/pages/api/now-playing");
+    await call(GET, "/api/now-playing");
+    vi.setSystemTime(Date.now() + 60_000);
+    net.on(PLAYING, json({}, 503));
+    net.on(LISTENS, json({}, 503));
+    const res = await call(GET, "/api/now-playing");
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as NowPlayingResponse).track?.name).toBe("Reckoner");
+  });
+
+  it("answers other methods with 405", async () => {
+    const { ALL } = await import("../../src/pages/api/now-playing");
+    const res = await call(ALL, "/api/now-playing", { method: "POST" });
+    expect(res.status).toBe(405);
+    expect(res.headers.get("Allow")).toBe("GET");
+  });
+});
+
+describe("GET /api/preview", () => {
+  async function preview(query: string) {
+    const { GET } = await import("../../src/pages/api/preview");
+    return call(GET, `/api/preview${query}`);
+  }
+
+  it("redirects to a fresh clip url", async () => {
+    net.on(`${TRACK}3135556`, deezerTrack(3135556));
+    const res = await preview("?id=3135556");
+    expect(res.status).toBe(302);
+    expect(res.headers.get("Location")).toBe("https://cdnt-preview.dzcdn.net/3135556.mp3");
+    expect(res.headers.get("Cache-Control")).toBe("private, max-age=300");
+  });
+
+  it.each(["", "?id=", "?id=abc", "?id=-1", "?id=1.5", "?id=1e5", `?id=${"9".repeat(21)}`, "?id=1%2F..%2Fsearch"])(
+    "refuses id %j with 400 without calling deezer",
+    async (query) => {
+      const res = await preview(query);
+      expect(res.status).toBe(400);
+      expect(await res.text()).toBe("Invalid id");
+      expect(net.requests).toHaveLength(0);
+    }
+  );
+
+  it("answers 404 when deezer has no preview", async () => {
+    net.on(TRACK, { error: { code: 800, message: "no data" } });
+    const res = await preview("?id=1");
+    expect(res.status).toBe(404);
+    expect(await res.text()).toBe("No preview");
+  });
+
+  it("answers 502 when deezer fails", async () => {
+    quietErrors();
+    net.on(TRACK, json({}, 500));
+    const res = await preview("?id=1");
+    expect(res.status).toBe(502);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+  });
+
+  it("answers other methods with 405", async () => {
+    const { ALL } = await import("../../src/pages/api/preview");
+    const res = await call(ALL, "/api/preview?id=1", { method: "POST" });
+    expect(res.status).toBe(405);
+    expect(res.headers.get("Allow")).toBe("GET");
+  });
+});

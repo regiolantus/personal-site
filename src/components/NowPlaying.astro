@@ -18,7 +18,15 @@ import "../styles/now-playing.css";
       <button type="button" class="np-play" aria-label="Play 30s preview">
         <i class="fa-solid fa-play" aria-hidden="true"></i>
       </button>
-      <div class="np-progress" aria-hidden="true"><div class="np-progress-bar"></div></div>
+      <input type="range" class="np-seek" min="0" max="30" step="any" value="0" aria-label="Seek preview" aria-valuetext="0:00 of 0:30">
+      <div class="np-volume">
+        <button type="button" class="np-mute" aria-label="Mute preview">
+          <i class="fa-solid fa-volume-low" aria-hidden="true"></i>
+        </button>
+        <div class="np-volume-pop">
+          <input type="range" class="np-volume-slider" min="0" max="100" step="5" value="5" aria-label="Preview volume">
+        </div>
+      </div>
     </div>
   </div>
 
