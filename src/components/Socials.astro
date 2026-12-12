@@ -1,0 +1,10 @@
+---
+import { socials } from "../data/socials";
+---
+<div class="socials">
+    {socials.map((item) => (
+        <a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={item.title} title={item.title}>
+            {item.image ? <img src={item.image} alt={item.title} /> : <i class={item.icon}></i>}
+        </a>
+    ))}
+</div>
