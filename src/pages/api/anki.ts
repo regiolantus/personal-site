@@ -26,7 +26,12 @@ export const GET: APIRoute = async () => {
       .bind(since)
       .all<AnkiDay>();
 
-    return json(heatmap(results), 200, { "Cache-Control": "public, max-age=300" });
+    const body = heatmap(results);
+    // the card hides itself when empty; never let a browser keep that answer,
+    // or the first push stays invisible there until it expires. a push should
+    // show within a minute.
+    const cache = body.days.length ? "public, max-age=60" : "no-store";
+    return json(body, 200, { "Cache-Control": cache });
   } catch (err) {
     console.error(err);
     const body: HeatmapResponse = { days: [], total: 0, error: "Could not load reviews" };

@@ -1,0 +1,60 @@
+---
+// when I listen to music: a year of listenbrainz listens by weekday and hour,
+// filled by src/scripts/punchcard.ts from /api/listening-hours (a PunchcardResponse).
+// the card removes itself when the endpoint fails or has no listens.
+import "../styles/heatmap.css";
+import { LISTENBRAINZ_PROFILE } from "../server/listenbrainz";
+
+const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const hourMarks = [
+  { hour: 0, label: "12 AM" },
+  { hour: 6, label: "6 AM" },
+  { hour: 12, label: "12 PM" },
+  { hour: 18, label: "6 PM" },
+];
+// grid row 1 holds hour labels and column 1 weekday labels; the empty cells
+// hold the card's final size while it loads.
+---
+<section class="heatmap" aria-label="When I listen to music" aria-busy="true" data-punchcard="/api/listening-hours">
+  <p class="hm-status">
+    <i class="fa-solid fa-headphones" aria-hidden="true"></i>
+    Listening hours
+  </p>
+  <a class="hm-total" href={LISTENBRAINZ_PROFILE} target="_blank" rel="noopener">Loading listens…</a>
+
+  <!-- the total and summary carry the same story for screen readers. -->
+  <div class="pc-body" aria-hidden="true">
+    <div class="pc-grid">
+      {hourMarks.map(({ hour, label }) => (
+        <span class="pc-hour" style={`grid-area: 1 / ${hour + 2} / 2 / span 6`}>{label}</span>
+      ))}
+      {weekdays.map((day, row) => (
+        <>
+          <span class="pc-day" style={`grid-area: ${row + 2} / 1`}>{day}</span>
+          {Array.from({ length: 24 }, (_, hour) => (
+            <span class="hm-cell" data-level="0" style={`grid-area: ${row + 2} / ${hour + 2}`}></span>
+          ))}
+        </>
+      ))}
+    </div>
+  </div>
+
+  <div class="hm-foot">
+    <p class="hm-summary"></p>
+    <div class="hm-legend" aria-hidden="true">
+      Less
+      <span class="hm-cell" data-level="0"></span>
+      <span class="hm-cell" data-level="1"></span>
+      <span class="hm-cell" data-level="2"></span>
+      <span class="hm-cell" data-level="3"></span>
+      <span class="hm-cell" data-level="4"></span>
+      More
+    </div>
+  </div>
+
+  <div class="hm-tip" aria-hidden="true" hidden></div>
+</section>
+
+<script>
+  import "../scripts/punchcard";
+</script>

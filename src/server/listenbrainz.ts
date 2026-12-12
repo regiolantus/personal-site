@@ -1,4 +1,4 @@
-// latest listen from listenbrainz. public api, no token needed to read.
+// latest listen, and listen times, from listenbrainz. public api, no token needed to read.
 // docs: https://listenbrainz.readthedocs.io/en/latest/users/api/core.html
 
 export const LISTENBRAINZ_USER = "regiolantus";
@@ -53,6 +53,24 @@ export async function fetchLatestListen(): Promise<Listen | null> {
     (playing.status === "fulfilled" ? playing.value[0] : undefined) ??
     (recent.status === "fulfilled" ? recent.value[0] : undefined);
   return listen ? toListen(listen) : null;
+}
+
+/** the api's largest page. */
+export const MAX_LISTENS_PER_PAGE = 1000;
+
+/**
+ * listened_at (unix seconds) of up to `count` listens, newest first: the ones
+ * right after `minTs`, else right before `maxTs`, else the latest. both bounds are exclusive.
+ */
+export async function fetchListenTimes(
+  range: { minTs?: number; maxTs?: number },
+  count: number
+): Promise<number[]> {
+  const query = new URLSearchParams({ count: String(Math.min(count, MAX_LISTENS_PER_PAGE)) });
+  if (range.minTs !== undefined) query.set("min_ts", String(range.minTs));
+  else if (range.maxTs !== undefined) query.set("max_ts", String(range.maxTs));
+  const listens = await getListens(`/listens?${query}`);
+  return listens.flatMap((l) => (l.listened_at ? [l.listened_at] : []));
 }
 
 async function getListens(path: string): Promise<LbListen[]> {
