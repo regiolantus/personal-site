@@ -1,6 +1,7 @@
 // fills every Heatmap card (src/components/Heatmap.astro) from its endpoint:
 // a week-per-column heatmap of the last year, with a tooltip per day.
 import type { HeatmapDay, HeatmapResponse } from "../types/heatmap";
+import { bindTips } from "./tip";
 
 /** columns a month label needs before the next one may start. */
 const MIN_LABEL_GAP = 3;
@@ -92,24 +93,7 @@ function mount(root: HTMLElement, endpoint: string, unit: string): void {
     return `Active on ${active.length} day${active.length === 1 ? "" : "s"} · Busiest: ${best.count.toLocaleString("en-US")} on ${bestDay}`;
   }
 
-  function showTip(cell: HTMLElement): void {
-    tip.textContent = cell.dataset.tip!;
-    tip.hidden = false;
-    const box = root.getBoundingClientRect();
-    const at = cell.getBoundingClientRect();
-    const half = tip.offsetWidth / 2;
-    // centered over the cell, kept inside the card.
-    const x = Math.min(Math.max(at.left + at.width / 2 - box.left, half + 4), box.width - half - 4);
-    tip.style.left = `${x}px`;
-    tip.style.top = `${at.top - box.top}px`;
-  }
-
-  grid.addEventListener("pointerover", (e) => {
-    const cell = (e.target as Element).closest<HTMLElement>(".hm-cell");
-    if (cell) showTip(cell);
-    else tip.hidden = true;
-  });
-  grid.addEventListener("pointerleave", () => (tip.hidden = true));
+  bindTips(root, tip, grid);
   scroll.addEventListener("scroll", () => (tip.hidden = true), { passive: true });
 
   fetch(endpoint)

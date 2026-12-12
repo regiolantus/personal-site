@@ -3,10 +3,18 @@
 import { createViewer } from "3dmol";
 
 export async function mountProteinViewer(stage: HTMLElement): Promise<void> {
-  const status = stage.querySelector<HTMLElement>(".protein-status");
+  const figure = stage.closest("figure");
+  const status = figure?.querySelector<HTMLElement>(".protein-status");
+  const toggle = figure?.querySelector<HTMLButtonElement>(".protein-toggle");
+  const hint = figure?.querySelector<HTMLElement>(".protein-hint");
+
   const fail = (message: string) => {
+    // role="status" announces the new text; the stage has no model to describe
     if (status) status.textContent = message;
+    stage.removeAttribute("role");
+    stage.removeAttribute("aria-label");
     stage.style.cursor = "default";
+    hint?.remove();
   };
 
   const src = stage.dataset.src;
@@ -43,10 +51,49 @@ export async function mountProteinViewer(stage: HTMLElement): Promise<void> {
   // capture on the stage runs before 3Dmol's own listener on the canvas
   stage.addEventListener("wheel", (e) => e.stopPropagation(), { capture: true });
 
+  // Spin state. `wantSpin` is what the visitor asked for (or their motion
+  // preference); `onScreen` stops the per-frame rotation while scrolled away.
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const applyMotion = () => viewer.spin(reduceMotion.matches ? false : "y", 0.5, true);
-  applyMotion();
-  reduceMotion.addEventListener("change", applyMotion);
+  let wantSpin = !reduceMotion.matches;
+  let onScreen = true;
+
+  const toggleIcon = toggle?.querySelector("i");
+  const toggleLabel = toggle?.querySelector(".protein-toggle-label");
+
+  const update = () => {
+    viewer.spin(wantSpin && onScreen ? "y" : false, 0.5, true);
+    if (toggleIcon) toggleIcon.className = wantSpin ? "fa-solid fa-pause" : "fa-solid fa-play";
+    if (toggleLabel) toggleLabel.textContent = wantSpin ? "Pause" : "Spin";
+  };
+
+  if (toggle) {
+    toggle.hidden = false;
+    toggle.addEventListener("click", () => {
+      wantSpin = !wantSpin;
+      update();
+    });
+  }
+
+  // picking the model up to rotate it stops the automatic spin
+  stage.addEventListener("pointerdown", () => {
+    if (!wantSpin) return;
+    wantSpin = false;
+    update();
+  });
+
+  reduceMotion.addEventListener("change", () => {
+    wantSpin = !reduceMotion.matches;
+    update();
+  });
+
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver((entries) => {
+      onScreen = entries.some((e) => e.isIntersecting);
+      update();
+    }).observe(stage);
+  }
+
+  update();
 
   // keep the canvas sized to the stage
   new ResizeObserver(() => viewer.resize()).observe(stage);

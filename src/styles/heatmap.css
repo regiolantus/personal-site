@@ -1,4 +1,4 @@
-/* a year-long, week-per-column heatmap card (github, anki); same frosted panel as the now-playing card. */
+/* a year-long, week-per-column heatmap card (github, anki), and the weekday-by-hour punchcard at the end; same frosted panel as the now-playing card. */
 .heatmap {
   /* one hue for magnitude: the site's orange, stepped up from the panel's dark */
   --hm-accent: #eb743b;
@@ -179,4 +179,42 @@ a.hm-total:hover {
     forced-color-adjust: none;
     border: 1px solid CanvasText;
   }
+}
+
+/* the listening hours punchcard (src/components/ListeningHours.astro): weekdays
+   down, 24 hours across, filling the card's width with no scroll. cells run
+   wider than tall on desktop, so seven rows don't tower over the year grids. */
+.pc-body {
+  --hm-labels: 1.9rem;
+  --pc-col: calc((100cqw - var(--hm-labels) - 24 * var(--hm-gap)) / 24);
+
+  container-type: inline-size;
+}
+
+.pc-grid {
+  display: grid;
+  grid-template-columns: var(--hm-labels) repeat(24, minmax(0, 1fr));
+  grid-template-rows: 0.9rem repeat(7, clamp(9px, var(--pc-col), 16px));
+  gap: var(--hm-gap);
+}
+
+.pc-grid .hm-cell {
+  aspect-ratio: auto;
+}
+
+.pc-hour,
+.pc-day {
+  font-size: 0.7rem;
+  line-height: 1;
+  opacity: 0.7;
+  white-space: nowrap;
+}
+
+.pc-day {
+  align-self: center;
+}
+
+.pc-grid .hm-cell[data-tip]:hover {
+  outline: 1px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 1px;
 }
