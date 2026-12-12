@@ -1,0 +1,11 @@
+---
+import { nav } from "../data/nav";
+import "../styles/sidebar.css";
+---
+<div class="sidebar">
+    {nav.map((item) => (
+        <div class="panel">
+            <a href={item.url}>{item.title}</a>
+        </div>
+    ))}
+</div>

@@ -1,0 +1,8 @@
+{
+  // Pages, components and browser scripts (DOM types).
+  // Server-side code in src/pages/api and src/server uses the tsconfig in src/pages/api, with Cloudflare Workers types,
+  // because the Workers runtime types redefine DOM names like Element and clash with the DOM lib.
+  "extends": "astro/tsconfigs/strict",
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": ["dist", "node_modules", ".cloudflare", "src/pages/api", "src/server"]
+}

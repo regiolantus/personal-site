@@ -1,0 +1,22 @@
+import { defineConfig } from "astro/config";
+import cloudflare from "@astrojs/cloudflare";
+import cloudflareConfig from "./cloudflare.config.ts";
+
+// pages prerender to static html by default. anything with `export const prerender = false`
+// (e.g. src/pages/api/comments.ts) runs on the worker per request
+export default defineConfig({
+  adapter: cloudflare({
+    // build-time images only, so no cloudflare images binding
+    imageService: "compile",
+  }),
+  // sessions unused; stops adapter provisioning a SESSION KV namespace
+  session: false,
+  // emit about.html not about/index.html; cloudflare serves it at /about
+  build: { format: "file" },
+  vite: {
+    define: {
+      // D1 id from cloudflare.config.ts, for `cf d1` commands in src/server/discord.ts
+      __D1_DATABASE_ID__: JSON.stringify(cloudflareConfig.worker.env.DB.id),
+    },
+  },
+});

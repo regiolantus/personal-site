@@ -1,0 +1,15 @@
+{
+  // server-side api routes and src/server: workers runtime types, no DOM.
+  // .cloudflare/types generated from cloudflare.config.ts by astro dev/build.
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "lib": ["ESNext"]
+  },
+  "include": [
+    "../../../.astro/types.d.ts",
+    "../../../.cloudflare/types/index.d.ts",
+    "./**/*",
+    "../../types/**/*",
+    "../../server/**/*"
+  ]
+}

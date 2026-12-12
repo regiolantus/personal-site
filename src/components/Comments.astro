@@ -1,0 +1,31 @@
+---
+import { turnstileSiteKey } from "../site";
+import "../styles/comments.css";
+
+// comments keyed by page path, no trailing slash or .html.
+const page = Astro.url.pathname.replace(/\.html$/, "").replace(/\/$/, "") || "/";
+---
+<section class="comments" id="comments" data-page={page}>
+  <h2>Comments</h2>
+  <ul class="comments-list" aria-live="polite"></ul>
+  <p class="comments-empty" hidden>No comments yet. Be the first!</p>
+
+  <form class="comments-form">
+    <label>
+      Name (optional)
+      <input type="text" name="name" maxlength="50" placeholder="Anon" autocomplete="nickname">
+    </label>
+    <label>
+      Comment
+      <textarea name="body" rows="4" maxlength="2000" required></textarea>
+    </label>
+    <div class="cf-turnstile" data-sitekey={turnstileSiteKey} data-theme="dark"></div>
+    <button type="submit">Post comment</button>
+    <p class="comments-status" role="status"></p>
+  </form>
+</section>
+
+<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script>
+  import "../scripts/comments";
+</script>

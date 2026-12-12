@@ -1,0 +1,25 @@
+---
+import Default from "../layouts/Default.astro";
+import { imageBase, trips } from "../data/trips";
+import "../styles/gallery-lightbox.css";
+---
+<Default title="Photos">
+{trips.map((trip) => (
+    <>
+        <div class="trip-title collapsed">
+            <h1>{trip.title}</h1>
+        </div>
+        <div class="gallery">
+            {trip.photos.map((photo) => (
+                <div class="img-wrapper">
+                    <img src={imageBase + photo.file} alt={photo.alt} />
+                </div>
+            ))}
+        </div>
+    </>
+))}
+</Default>
+
+<script>
+  import "../scripts/gallery-lightbox";
+</script>

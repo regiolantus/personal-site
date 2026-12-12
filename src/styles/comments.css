@@ -1,0 +1,66 @@
+.comments {
+  max-width: 700px;
+  margin-top: 3rem;
+}
+
+.comments-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.5rem;
+}
+
+.comment {
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.comment-meta {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.comment-body {
+  margin: 0.4rem 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.comments-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.comments-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.comments-form input,
+.comments-form textarea {
+  font: inherit;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 6px;
+  padding: 0.5rem;
+}
+
+.comments-form button {
+  align-self: flex-start;
+  font: inherit;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 6px;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+}
+
+.comments-form button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

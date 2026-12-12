@@ -1,0 +1,5 @@
+# copy to .dev.vars for local dev (npm run dev). gitignored.
+# cloudflare turnstile test secret: accepts any token, local only.
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+# optional: discord webhook for local comment notifications.
+# DISCORD_WEBHOOK_URL=
