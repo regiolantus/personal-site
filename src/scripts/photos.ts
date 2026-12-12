@@ -278,3 +278,15 @@ for (const gallery of document.querySelectorAll<HTMLElement>(".gallery")) {
 phone.addEventListener("change", () => {
   for (const v of viewers.values()) v.close(false);
 });
+
+// --- deep links --------------------------------------------------------------
+
+// a link like /photos#japan-2023 (from the About page) arrives with that trip open
+function openLinkedTrip(): void {
+  const linked = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+  if (!linked?.classList.contains("trip")) return;
+  const toggle = linked.querySelector<HTMLButtonElement>(".trip-toggle");
+  if (toggle?.getAttribute("aria-expanded") !== "true") toggle?.click();
+}
+openLinkedTrip();
+addEventListener("hashchange", openLinkedTrip);

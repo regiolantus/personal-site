@@ -3,15 +3,20 @@
    src/scripts/protein-viewer.ts loads it only when the viewer nears the screen.
    The structure file is self-hosted in public/assets/pdb. */
 ---
-<figure class="protein">
-  <div class="protein-stage" id="protein-viewer" data-src="/assets/pdb/1QDD.pdb" role="img"
-       aria-label="Rotating 3D cartoon model of the protein REG1A">
-    <p class="protein-status">Loading structure…</p>
+<figure class="protein" id="protein">
+  <div class="protein-frame">
+    <div class="protein-stage" id="protein-viewer" data-src="/assets/pdb/1QDD.pdb" role="img"
+         aria-label="3D model of the protein REG1A">
+    </div>
+    <!-- outside the role="img" stage so screen readers hear loading and errors -->
+    <p class="protein-status" role="status">Loading structure…</p>
+    <button type="button" class="protein-toggle" hidden>
+      <i class="fa-solid fa-pause" aria-hidden="true"></i>
+      <span class="protein-toggle-label">Pause</span>
+    </button>
   </div>
   <figcaption>
-    REG1A (lithostathine), the protein behind the REG in Regiolantus.
-    <br>
-    <a href="https://www.rcsb.org/structure/1QDD" target="_blank" rel="noopener">PDB 1QDD</a>.
+    REG1A (lithostathine), from <a href="https://www.rcsb.org/structure/1QDD" target="_blank" rel="noopener">PDB 1QDD</a>.
     <span class="protein-hint"> Drag to rotate.</span>
   </figcaption>
 </figure>
@@ -41,6 +46,12 @@
     padding: 0.75rem;
     background: rgba(0, 0, 0, 0.35);
     border-radius: 8px;
+    /* the lede links here; leave room for the phone top bar */
+    scroll-margin-top: 5rem;
+  }
+
+  .protein-frame {
+    position: relative;
   }
 
   .protein-stage {
@@ -65,6 +76,53 @@
     padding: 1rem;
     text-align: center;
     opacity: 0.75;
+    /* the stage underneath still takes the drag */
+    pointer-events: none;
+  }
+
+  .protein-toggle {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2rem;
+    padding: 0 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 999px;
+    background: rgba(20, 20, 20, 0.6);
+    color: #fff;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background-color 0.15s ease-out, border-color 0.15s ease-out;
+  }
+
+  .protein-toggle[hidden] {
+    display: none;
+  }
+
+  .protein-toggle:hover {
+    background: rgba(20, 20, 20, 0.85);
+    border-color: rgba(255, 255, 255, 0.6);
+  }
+
+  .protein-toggle:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+
+  .protein-toggle i {
+    font-size: 0.75em;
+  }
+
+  /* finger-sized on touch screens */
+  @media (pointer: coarse) {
+    .protein-toggle {
+      min-height: 44px;
+      padding: 0 1rem;
+    }
   }
 
   figcaption {

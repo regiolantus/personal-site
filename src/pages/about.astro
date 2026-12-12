@@ -1,6 +1,7 @@
 ---
 import Default from "../layouts/Default.astro";
 import ProteinViewer from "../components/ProteinViewer.astro";
+import { trips, tripSlug } from "../data/trips";
 
 const languages = [
   ["English", "native"],
@@ -33,39 +34,66 @@ const nextUp = [
   ["🇮🇸", "Iceland"],
   ["🇳🇿", "New Zealand"],
 ];
+
+/** /photos link for a country with a trip there ("Japan" -> "Japan 2023"), if any. */
+const photosFor = (country: string) => {
+  const trip = trips.find((t) => t.title.startsWith(country + " "));
+  return trip && `/photos#${tripSlug(trip)}`;
+};
 ---
 <Default title="About">
-<h1>Hi, I'm Regiolantus</h1>
+<h1 class="page-title">Hi, I'm Regiolantus</h1>
+<p class="lede">People sometimes call me Regi, which looks a lot like REG1, so that's the protein you can spin <a href="#protein">further down this page</a>.</p>
 <p>I'm based in the US on the east coast and come from a life sciences background. Outside of work, I enjoy keeping animals and cooking, especially Chinese dishes.</p>
 
-<h1>Background</h1>
-<p>I studied biochemistry, and the field I was most interested in was structural bioinformatics. It's pretty cool to be able to visualize something as small as a protein, right in the browser.</p>
+<h2>Background</h2>
+<p>I studied biochemistry, and the field I was most interested in was structural bioinformatics. It's pretty cool to be able to visualize something as small as a protein, right here in the browser:</p>
 <ProteinViewer />
 <p>I found out I liked working with computers in 2021, when I wrote my first script to automate data processing for mass spectrometry workflows.</p>
-<p>What carries over most from the lab is debugging failed experiments: working out what went wrong and where. With AI-generated code becoming more common, I think knowing how to maintain code and diagnose where AI makes mistakes matters more than ever.</p>
+<p>Personally I think what carries over most from my lab work is debugging failed experiments, working out what went wrong and where. With AI-generated code becoming more common, I think knowing how to maintain code and diagnose where AI makes mistakes matters more than ever.</p>
 
-<h1>Languages</h1>
+<h2>Languages</h2>
 <p>Outside of code, I'm working on my fluency in Chinese, Japanese, and Spanish. From most to least proficient:</p>
 <ul class="languages">
   {languages.map(([name, level]) => <li><strong>{name}</strong>: {level}</li>)}
 </ul>
 
-<h1>Travel</h1>
-<p>When I travel I like to make the most of the time I have: up early, home late.</p>
+<h2>Travel</h2>
+<p>When I travel I like to make the most of the time I have, being up early, and coming home late. It feels like a waste to spend most of your time in bed when traveling!</p>
 <p>Where I've been so far:</p>
 <ul class="countries">
-  {visited.map(([flag, name]) => <li><span aria-hidden="true">{flag}</span> {name}</li>)}
+  {visited.map(([flag, name]) => {
+    const photos = photosFor(name);
+    return (
+      <li>
+        <span aria-hidden="true">{flag}</span>{" "}
+        {photos ? (
+          <a href={photos}>
+            {name}<span class="visually-hidden"> photos</span>
+            <i class="fa-solid fa-camera" aria-hidden="true"></i>
+          </a>
+        ) : name}
+      </li>
+    );
+  })}
 </ul>
 <p>Next on the list, to name a few:</p>
 <ul class="countries">
   {nextUp.map(([flag, name]) => <li><span aria-hidden="true">{flag}</span> {name}</li>)}
 </ul>
 
-<h1>Why did I make this site?</h1>
-<p>The main reason I made this was to sharpen my front-end development skills coming from a primarily back-end profile. But this site also serves as a place for me to talk about things I care about or share photos of cool stuff.</p>
+<h2>Why did I make this site?</h2>
+<p>The main reason I made this was to sharpen my front-end development skills coming from a primarily back-end profile. But this site also serves as a place for me to talk about things I care about or share <a href="/photos">photos of cool stuff</a>.</p>
 </Default>
 
 <style>
+  /* section headings: one step below the page's h1, tied to the text they
+     introduce (more space above than below) */
+  h2 {
+    font-size: 1.6rem;
+    margin: 2.5rem 0 0.5rem;
+  }
+
   .languages {
     max-width: 70ch;
     padding-left: 1.25rem;
@@ -85,5 +113,12 @@ const nextUp = [
     /* same reading measure and shadow as .main > p in style.css */
     max-width: 70ch;
     text-shadow: var(--text-shadow-soft);
+  }
+
+  /* camera marks the countries that have a photo trip */
+  .countries i {
+    margin-left: 0.35em;
+    font-size: 0.75em;
+    opacity: 0.85;
   }
 </style>

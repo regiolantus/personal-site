@@ -1,11 +1,11 @@
 ---
 import Default from "../layouts/Default.astro";
-import { imageBase, trips } from "../data/trips";
+import { imageBase, trips, tripSlug } from "../data/trips";
 import "../styles/photos.css";
 ---
 <Default title="Photos">
 {trips.map((trip, t) => (
-    <section class="trip">
+    <section class="trip" id={tripSlug(trip)}>
         <h1 class="trip-title">
             <button type="button" class="trip-toggle" aria-expanded="false" aria-controls={`trip-${t}`}>
                 {trip.title}

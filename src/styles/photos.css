@@ -11,6 +11,13 @@ body {
     text-align: center;
 }
 
+/* a linked trip (/photos#japan-2023) lands below the phone top bar, not under it */
+@media (max-width: 700px) {
+    .trip {
+        scroll-margin-top: 4.5rem;
+    }
+}
+
 .trip-toggle {
     display: inline-flex;
     align-items: center;

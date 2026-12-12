@@ -40,12 +40,6 @@ body {
   font-family: system-ui, sans-serif;
 }
 
-main {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 2rem;
-}
-
 @media (max-width: 700px) {
   body {
     background-attachment: scroll;
@@ -53,8 +47,87 @@ main {
   }
 }
 
-h1 {
+h1,
+h2 {
   text-shadow: #423f3f 3px 3px;
+  text-wrap: balance;
+}
+
+/* a page's opening headline, sized to own the page; the h1 shadow stays */
+.page-title {
+  margin: 0.4em 0 0.4em;
+  font-size: clamp(2.25rem, 1.6rem + 3vw, 3.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+}
+
+/* the voice line under a page title: a clear step below it and above body text */
+/* .main raises it above the .main > p reading-measure rule */
+.main .lede {
+  max-width: 40ch;
+  margin: 0 0 1.25rem;
+  font-size: clamp(1.2rem, 1.1rem + 0.5vw, 1.4rem);
+  font-weight: 500;
+  line-height: 1.4;
+  text-wrap: pretty;
+  text-shadow: var(--text-shadow-soft);
+}
+
+/* links inside running text: white like the text, told apart by the underline */
+.main p a,
+.main li a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.main p a:hover,
+.main li a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.main p a:focus-visible,
+.main li a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* read by screen readers, not shown */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* hidden until a keyboard user tabs to it, then it sits above the sidebar */
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 100;
+  padding: 0.6rem 1rem;
+  border-radius: 6px;
+  background: #1e1e1e;
+  color: #fff;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* the skip link moves focus here; no ring on the whole content column */
+.main:focus {
+  outline: none;
 }
 
 /* body text sits straight on the background image on every page;
