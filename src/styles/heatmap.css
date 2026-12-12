@@ -1,0 +1,182 @@
+/* a year-long, week-per-column heatmap card (github, anki); same frosted panel as the now-playing card. */
+.heatmap {
+  /* one hue for magnitude: the site's orange, stepped up from the panel's dark */
+  --hm-accent: #eb743b;
+  --hm-empty: rgba(255, 255, 255, 0.09);
+  --hm-gap: 3px;
+
+  position: relative;
+  max-width: 760px;
+  margin: 1.5rem 0;
+  padding: 0.75rem 0.9rem;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 8px;
+}
+
+.hm-status {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.75;
+}
+
+.hm-total {
+  display: inline-block;
+  margin: 0.2rem 0 0.6rem;
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: #fff;
+  text-decoration: none;
+}
+
+a.hm-total:hover {
+  text-decoration: underline;
+}
+
+.hm-total:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* cells share one size, set from the card's width: they fill it, but never drop
+   below 9px; under that the weeks scroll sideways, opened at the newest end.
+   the weekday labels sit outside the scroll, so they stay put, and size their
+   rows from the same --hm-cell. */
+.hm-body {
+  --hm-labels: 1.9rem;
+  --hm-month-row: 0.9rem;
+  --hm-cell: max(9px, (100cqw - var(--hm-labels) - var(--weeks, 53) * var(--hm-gap) - 1px) / var(--weeks, 53));
+
+  container-type: inline-size;
+  display: flex;
+  gap: var(--hm-gap);
+}
+
+.hm-weekdays {
+  flex: none;
+  display: grid;
+  grid-template-rows: var(--hm-month-row) repeat(7, var(--hm-cell));
+  row-gap: var(--hm-gap);
+  width: var(--hm-labels);
+}
+
+/* rows 1–7 are sunday to saturday under the month row: mon, wed, fri */
+.hm-weekdays span:nth-child(1) { grid-row: 3; }
+.hm-weekdays span:nth-child(2) { grid-row: 5; }
+.hm-weekdays span:nth-child(3) { grid-row: 7; }
+
+.hm-scroll {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 0.25rem;
+}
+
+.hm-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--weeks, 53), var(--hm-cell));
+  grid-template-rows: var(--hm-month-row) repeat(7, var(--hm-cell));
+  gap: var(--hm-gap);
+  width: max-content;
+}
+
+.hm-grid:empty {
+  width: auto;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.hm-month,
+.hm-weekdays span {
+  font-size: 0.7rem;
+  line-height: 1;
+  opacity: 0.7;
+  white-space: nowrap;
+}
+
+.hm-weekdays span {
+  align-self: center;
+}
+
+.hm-cell {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background: var(--hm-empty);
+}
+
+.hm-cell[data-level="1"] { background: color-mix(in oklab, var(--hm-accent) 35%, #2a2421); }
+.hm-cell[data-level="2"] { background: color-mix(in oklab, var(--hm-accent) 58%, #2a2421); }
+.hm-cell[data-level="3"] { background: color-mix(in oklab, var(--hm-accent) 80%, #2a2421); }
+.hm-cell[data-level="4"] { background: color-mix(in oklab, var(--hm-accent), #ffd2b5 22%); }
+
+.hm-grid .hm-cell:hover {
+  outline: 1px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 1px;
+}
+
+.hm-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+}
+
+.hm-summary {
+  margin: 0;
+  opacity: 0.8;
+}
+
+.hm-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--hm-gap);
+  opacity: 0.85;
+}
+
+.hm-legend .hm-cell {
+  width: 10px;
+}
+
+.hm-legend .hm-cell:first-child {
+  margin-left: 0.3rem;
+}
+
+.hm-legend .hm-cell:last-child {
+  margin-right: 0.3rem;
+}
+
+.hm-tip {
+  position: absolute;
+  z-index: 1;
+  /* sits above the hovered cell; the script sets left and top */
+  transform: translate(-50%, calc(-100% - 6px));
+  padding: 0.3rem 0.5rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  color: #fff;
+  background: rgba(20, 20, 20, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.hm-tip[hidden] {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  .hm-cell {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+  }
+}

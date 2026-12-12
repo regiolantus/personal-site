@@ -1,0 +1,456 @@
+/* photos page: collapsible trips, photo grid, and the photo viewer with its caption panel. */
+
+body {
+    padding-bottom: 30px;
+}
+
+/* --- trips ------------------------------------------------------------------ */
+
+.trip-title {
+    margin: 0.5em 0;
+    text-align: center;
+}
+
+.trip-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    min-height: 44px;
+    padding: 0.1em 0.45em;
+    font: inherit;
+    color: inherit;
+    text-shadow: inherit;
+    background: none;
+    border: 0;
+    border-radius: 14px;
+    cursor: pointer;
+}
+
+.trip-toggle i {
+    font-size: 0.5em;
+    transform: rotate(-90deg);
+    transition: transform 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.trip-toggle[aria-expanded="true"] i {
+    transform: none;
+}
+
+.trip-toggle:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 4px;
+}
+
+@media (hover: hover) {
+    .trip-toggle:hover {
+        background: rgba(255, 255, 255, 0.08);
+    }
+}
+
+/* height animates from 0 to auto through the grid row; hidden content can't take focus */
+.trip-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition: grid-template-rows 450ms cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 450ms;
+}
+
+.trip-body.open {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition-delay: 0s;
+}
+
+.trip-body-inner {
+    min-height: 0;
+    /* clip, not hidden: hidden would make this a scroll container and break the sticky viewer */
+    overflow: clip;
+}
+
+/* --- grid ------------------------------------------------------------------- */
+
+.gallery {
+    position: relative;
+    max-width: 900px;
+    margin: 0 auto 1.5rem;
+    border-radius: 50px;
+    overflow: clip;
+}
+
+.gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tile {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    overflow: hidden;
+    /* opaque placeholder with its own hairline edge while the photo loads: reads as
+       "loading", never as a hole, and keeps the sharp page background from showing
+       through the open viewer's blur */
+    background: #2b2d32;
+    border: 0;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    cursor: zoom-in;
+}
+
+.tile:not(.loaded) {
+    animation: tile-loading 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes tile-loading {
+    to {
+        background-color: #3a3c42;
+    }
+}
+
+/* the square lives on the image (not the button) so the collapsing trip row can measure it */
+.tile img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+    opacity: 0;
+    transform: scale(1.04);
+    transition: opacity 500ms ease, transform 900ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.tile.loaded img {
+    opacity: 1;
+    transform: scale(1);
+}
+
+@media (hover: hover) {
+    .tile.loaded:hover img {
+        transform: scale(1.08);
+        transition: transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+}
+
+.tile:focus-visible {
+    z-index: 1;
+    outline: 3px solid #fff;
+    outline-offset: -3px;
+}
+
+/* --- viewer: desktop opens inside the gallery box ------------------------------ */
+
+.viewer {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    color: inherit;
+    background: none;
+    border: 0;
+}
+
+/* frosted glass over the grid, the same material as the site's sidebar and panels.
+   on its own layer so opening and closing can fade it with the blur still live. */
+.viewer::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 8, 12, 0.4);
+    backdrop-filter: blur(22px) saturate(1.1);
+}
+
+/* the spread stays in view while a gallery taller than the window scrolls past */
+.viewer-spread {
+    position: sticky;
+    top: 16px;
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-rows: minmax(0, 1fr);
+    height: min(100%, calc(100dvh - 32px));
+    scroll-margin: 16px;
+}
+
+.viewer-spread.no-panel {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+/* a lone title needs a narrower page than a full story and map */
+.viewer-spread.title-only {
+    grid-template-columns: minmax(0, 3fr) minmax(220px, 1.2fr);
+}
+
+/* flex centring: the photo's max-width/max-height resolve against this definite box */
+.viewer-photo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 0;
+    padding: 28px;
+}
+
+.viewer-photo img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 12px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    cursor: zoom-out;
+}
+
+.viewer-panel {
+    display: flex;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+    background: rgba(255, 255, 255, 0.12);
+    border-left: 1px solid rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(14px);
+}
+
+.viewer-panel[hidden] {
+    display: none;
+}
+
+/* reads top-down like a page; the map takes whatever height the text leaves */
+.viewer-panel-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    width: 100%;
+    min-height: 100%;
+    padding: 72px 44px 44px 32px;
+    box-sizing: border-box;
+}
+
+.viewer-title {
+    margin: 0;
+    font-size: 1.75rem;
+    line-height: 1.15;
+    text-wrap: balance;
+    text-shadow: var(--text-shadow-soft);
+}
+
+.viewer-story p {
+    margin: 0 0 0.8em;
+    line-height: 1.6;
+    text-wrap: pretty;
+}
+
+.viewer-story p:last-child {
+    margin-bottom: 0;
+}
+
+.viewer-title[hidden],
+.viewer-story[hidden],
+.viewer-place[hidden],
+.viewer-map[hidden] {
+    display: none;
+}
+
+.viewer-place {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    margin: 6px 0 0;
+}
+
+.viewer-map {
+    flex: 1;
+    min-height: 220px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 14px;
+}
+
+.viewer-place figcaption[hidden] {
+    display: none;
+}
+
+.viewer-place figcaption {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    margin-top: 10px;
+    font-size: 0.95rem;
+}
+
+.viewer-close {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    font-size: 1.1rem;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    backdrop-filter: blur(8px);
+    cursor: pointer;
+}
+
+.viewer-close:hover {
+    background: rgba(0, 0, 0, 0.65);
+}
+
+.viewer-close:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+}
+
+/* --- map ---------------------------------------------------------------------- */
+
+.viewer-map.leaflet-container {
+    font: inherit;
+    background: #1d1f22;
+}
+
+/* openstreetmap's light tiles, turned into a dim night map that sits with the site */
+.viewer-map .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(195deg) brightness(0.85) contrast(0.9) saturate(0.3);
+}
+
+.viewer-map .leaflet-bar {
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: none;
+}
+
+.viewer-map .leaflet-bar a {
+    color: #fff;
+    background: rgba(20, 20, 24, 0.85);
+    border-bottom-color: rgba(255, 255, 255, 0.2);
+}
+
+.viewer-map .leaflet-bar a:hover {
+    background: rgba(45, 45, 52, 0.95);
+}
+
+.viewer-map .leaflet-control-attribution {
+    font-size: 10px;
+    color: rgba(255, 255, 255, 0.8);
+    background: rgba(0, 0, 0, 0.6);
+}
+
+.viewer-map .leaflet-control-attribution a {
+    color: #fff;
+}
+
+.photo-pin {
+    background: none;
+    border: 0;
+}
+
+.photo-pin svg {
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+}
+
+/* --- phones: full-screen modal, photo on top, panel below --------------------- */
+
+html:has(.viewer:modal) {
+    overflow: hidden;
+}
+
+@media (max-width: 700px) {
+    .gallery {
+        border-radius: 20px;
+    }
+
+    .gallery-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .viewer {
+        position: fixed;
+        width: 100%;
+        height: 100%;
+    }
+
+    .viewer::before {
+        background: rgba(8, 8, 12, 0.45);
+        backdrop-filter: blur(24px) saturate(1.1);
+    }
+
+    .viewer::backdrop {
+        background: transparent;
+    }
+
+    .viewer-spread {
+        position: relative;
+        top: auto;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) auto;
+        height: 100%;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+        box-sizing: border-box;
+    }
+
+    .viewer-spread.no-panel {
+        grid-template-rows: minmax(0, 1fr);
+    }
+
+    .viewer-photo {
+        padding: 68px 16px 16px;
+    }
+
+    .viewer-panel {
+        max-height: 52dvh;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-bottom: 0;
+        border-radius: 20px 20px 0 0;
+    }
+
+    .viewer-panel-inner {
+        gap: 14px;
+        margin-block: 0;
+        padding: 22px 20px max(28px, env(safe-area-inset-bottom));
+    }
+
+    .viewer-title {
+        font-size: 1.4rem;
+    }
+
+    .viewer-spread.title-only {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .viewer-place {
+        flex: none;
+    }
+
+    .viewer-map {
+        flex: none;
+        min-height: 0;
+        aspect-ratio: 16 / 9;
+    }
+
+    .viewer-close {
+        top: max(12px, env(safe-area-inset-top));
+        right: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .trip-body,
+    .trip-toggle i,
+    .tile img {
+        transition: none;
+    }
+
+    .tile:not(.loaded) {
+        animation: none;
+    }
+}

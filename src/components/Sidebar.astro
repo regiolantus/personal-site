@@ -1,11 +1,13 @@
 ---
 import { nav } from "../data/nav";
 import "../styles/sidebar.css";
+
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
 ---
-<div class="sidebar">
+<nav class="sidebar" aria-label="Site">
     {nav.map((item) => (
         <div class="panel">
-            <a href={item.url}>{item.title}</a>
+            <a href={item.url} aria-current={item.url === path ? "page" : undefined}>{item.title}</a>
         </div>
     ))}
-</div>
+</nav>

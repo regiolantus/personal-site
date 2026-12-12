@@ -16,6 +16,9 @@
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+    box-sizing: border-box;
+    /* keep text off the edge of the blurred panel */
+    padding: 2rem clamp(1.25rem, 3vw, 2.5rem) 0;
     background-color: rgba(255, 255, 255, 0);
     backdrop-filter: blur(2px);
 }
@@ -38,24 +41,62 @@
     text-decoration: underline;
 }
 
-@media (max-width: 700px) {
-    .container {
-        grid-template-areas: "sidebar" "main";
-        grid-template-columns: 1fr;
-    }
+.panel a:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 4px;
+    border-radius: 4px;
+}
 
+.panel a[aria-current="page"] {
+    font-weight: 600;
+}
+
+/* Phones: the sidebar becomes a top bar that stays pinned while scrolling.
+   The .container grid change for this breakpoint lives in style.css. */
+@media (max-width: 700px) {
     .sidebar {
-        position: static;
-        width: 100%;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        width: auto;
         height: auto;
+        /* body has no margin on phones, so the bar already spans the screen */
+        margin: 0;
         display: flex;
         flex-wrap: wrap;
-        justify-content: center;
-        gap: 8px;
-        padding: 12px;
+        gap: 6px;
+        padding: 8px max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left));
+        background-color: rgba(30, 30, 30, 0.35);
+        backdrop-filter: blur(12px);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    /* blurred panel runs edge to edge; the padding keeps text inside it */
+    .main {
+        padding: 1.25rem max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
     }
 
     .panel {
+        flex: 1 1 auto;
         margin: 0;
+        padding: 0;
+    }
+
+    .panel a {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 10px;
+        white-space: nowrap;
+        text-align: center;
+    }
+
+    .panel:has(a[aria-current="page"]) {
+        background-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .panel a:focus-visible {
+        outline-offset: -4px;
     }
 }

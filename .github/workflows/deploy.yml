@@ -47,3 +47,4 @@ jobs:
         env:
           TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          ANKI_TOKEN: ${{ secrets.ANKI_TOKEN }}

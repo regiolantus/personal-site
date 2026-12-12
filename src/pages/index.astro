@@ -1,11 +1,42 @@
 ---
 import Default from "../layouts/Default.astro";
+import NowPlaying from "../components/NowPlaying.astro";
+import LocalTime from "../components/LocalTime.astro";
+import GithubActivity from "../components/GithubActivity.astro";
+import AnkiActivity from "../components/AnkiActivity.astro";
 ---
 <Default title="Home">
 <div class="header">
-    <h1>Regiolantus' Personal Site</h1>
+    <h1 class="home-title">Regiolantus' corner of the internet</h1>
 </div>
 
-<h2>Welcome to my corner of the internet!</h2>
-<p>If you found this you are probably pretty cool.</p>
+<p class="lede">If you found this, you're probably pretty cool.</p>
+<LocalTime />
+
+<NowPlaying />
+
+<GithubActivity />
+
+<AnkiActivity />
 </Default>
+
+<style>
+  /* one headline, sized to own the page; the global h1 shadow stays */
+  .home-title {
+    margin: 0.4em 0 0.4em;
+    font-size: clamp(2.25rem, 1.6rem + 3vw, 3.25rem);
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  /* the voice line reads as a lede, a clear step below the headline and above body text */
+  .lede {
+    max-width: 40ch;
+    margin: 0 0 1.25rem;
+    font-size: clamp(1.2rem, 1.1rem + 0.5vw, 1.4rem);
+    font-weight: 500;
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+</style>

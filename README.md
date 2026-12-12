@@ -10,6 +10,8 @@ Comments use cloudflare D1, and optionally send discord notifications via webhoo
 | --- | --- |
 | `src/pages/` | one file per page (`about.astro` serves `/about`) |
 | `src/pages/api/comments.ts` | comments api (GET list, POST with turnstile check) |
+| `src/pages/api/anki.ts` | anki review heatmap (GET), pushes from the add-on (POST, `ANKI_TOKEN`) |
+| `anki-addon/` | anki add-on that pushes daily reviews to the site; setup in its readme |
 | `src/server/` | worker-only code (discord notifications) |
 | `src/layouts/`, `src/components/` | page shell, sidebar, socials, comments section |
 | `src/data/` | nav links, social links, photo trips |
@@ -44,6 +46,6 @@ other scripts:
 2. `npx cf d1 create --name regiolantus-comments`, then put the printed id in `cloudflare.config.ts` (`DB` binding).
 3. create a turnstile widget for your workers.dev or custom domain. site key goes in `TURNSTILE_SITE_KEY` in `src/site.ts`; secret key goes in the `TURNSTILE_SECRET` github secret.
 4. create a cloudflare api token with workers scripts and D1 edit permissions.
-5. add github actions secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `TURNSTILE_SECRET`, and optionally `DISCORD_WEBHOOK_URL`.
+5. add github actions secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `TURNSTILE_SECRET`, and optionally `DISCORD_WEBHOOK_URL` and `ANKI_TOKEN` (see `anki-addon/README.md`).
 6. push to `main`. `.github/workflows/deploy.yml` builds, type-checks, migrates D1 and deploys. it also redeploys after each weekly last.fm chart update.
 
