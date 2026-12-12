@@ -1,25 +1,71 @@
 ---
 import Default from "../layouts/Default.astro";
 import { imageBase, trips } from "../data/trips";
-import "../styles/gallery-lightbox.css";
+import "../styles/photos.css";
 ---
 <Default title="Photos">
-{trips.map((trip) => (
-    <>
-        <div class="trip-title collapsed">
-            <h1>{trip.title}</h1>
-        </div>
-        <div class="gallery">
-            {trip.photos.map((photo) => (
-                <div class="img-wrapper">
-                    <img src={imageBase + photo.file} alt={photo.alt} />
+{trips.map((trip, t) => (
+    <section class="trip">
+        <h1 class="trip-title">
+            <button type="button" class="trip-toggle" aria-expanded="false" aria-controls={`trip-${t}`}>
+                {trip.title}
+                <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+            </button>
+        </h1>
+        <div class="trip-body" id={`trip-${t}`}>
+            <div class="trip-body-inner">
+                <div class="gallery">
+                    <ul class="gallery-grid">
+                        {trip.photos.map((photo, i) => (
+                            <li>
+                                <button
+                                    type="button"
+                                    class="tile"
+                                    aria-label={`Open ${photo.title || photo.alt || `photo ${i + 1} of ${trip.photos.length}`}`}
+                                    data-photo={JSON.stringify({
+                                        src: imageBase + photo.file,
+                                        alt: photo.alt,
+                                        title: photo.title,
+                                        story: photo.story,
+                                        place: photo.place,
+                                    })}
+                                >
+                                    <img src={imageBase + photo.file} alt="" loading="lazy" decoding="async" />
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+
+                    <dialog class="viewer" aria-label="Photo details">
+                        <div class="viewer-spread">
+                            <div class="viewer-photo">
+                                <img alt="" />
+                            </div>
+                            <div class="viewer-panel">
+                                <div class="viewer-panel-inner">
+                                    <h2 class="viewer-title"></h2>
+                                    <div class="viewer-story"></div>
+                                    <figure class="viewer-place">
+                                        <div class="viewer-map"></div>
+                                        <figcaption>
+                                            <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                                            <span class="viewer-place-name"></span>
+                                        </figcaption>
+                                    </figure>
+                                </div>
+                            </div>
+                            <button type="button" class="viewer-close" aria-label="Close photo">
+                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </dialog>
                 </div>
-            ))}
+            </div>
         </div>
-    </>
+    </section>
 ))}
 </Default>
 
 <script>
-  import "../scripts/gallery-lightbox";
+  import "../scripts/photos";
 </script>

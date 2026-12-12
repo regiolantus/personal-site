@@ -1,9 +1,89 @@
 ---
 import Default from "../layouts/Default.astro";
+import ProteinViewer from "../components/ProteinViewer.astro";
+
+const languages = [
+  ["English", "native"],
+  ["Chinese", "heritage language"],
+  ["Japanese", "around N3 speaking level"],
+  ["Spanish", "just beginning"],
+];
+
+const visited = [
+  ["🇬🇷", "Greece"],
+  ["🇮🇹", "Italy"],
+  ["🇨🇭", "Switzerland"],
+  ["🇩🇪", "Germany"],
+  ["🇳🇱", "Netherlands"],
+  ["🇬🇧", "UK"],
+  ["🇨🇦", "Canada"],
+  ["🇲🇽", "Mexico"],
+  ["🇨🇳", "China"],
+  ["🇯🇵", "Japan"],
+  ["🇸🇬", "Singapore"],
+  ["🇰🇷", "South Korea"],
+];
+
+const nextUp = [
+  ["🇹🇷", "Turkey"],
+  ["🇹🇼", "Taiwan"],
+  ["🇫🇷", "France"],
+  ["🇸🇪", "Sweden"],
+  ["🇧🇷", "Brazil"],
+  ["🇮🇸", "Iceland"],
+  ["🇳🇿", "New Zealand"],
+];
 ---
 <Default title="About">
 <h1>Hi, I'm Regiolantus</h1>
-<p>I sometimes get asked the question of why I'm learning fullstack development now </p>
+<p>I'm based in the US on the east coast and come from a life sciences background. Outside of work, I enjoy keeping animals and cooking, especially Chinese dishes.</p>
+
+<h1>Background</h1>
+<p>I studied biochemistry, and the field I was most interested in was structural bioinformatics. It's pretty cool to be able to visualize something as small as a protein, right in the browser.</p>
+<ProteinViewer />
+<p>I found out I liked working with computers in 2021, when I wrote my first script to automate data processing for mass spectrometry workflows.</p>
+<p>What carries over most from the lab is debugging failed experiments: working out what went wrong and where. With AI-generated code becoming more common, I think knowing how to maintain code and diagnose where AI makes mistakes matters more than ever.</p>
+
+<h1>Languages</h1>
+<p>Outside of code, I'm working on my fluency in Chinese, Japanese, and Spanish. From most to least proficient:</p>
+<ul class="languages">
+  {languages.map(([name, level]) => <li><strong>{name}</strong>: {level}</li>)}
+</ul>
+
+<h1>Travel</h1>
+<p>When I travel I like to make the most of the time I have: up early, home late.</p>
+<p>Where I've been so far:</p>
+<ul class="countries">
+  {visited.map(([flag, name]) => <li><span aria-hidden="true">{flag}</span> {name}</li>)}
+</ul>
+<p>Next on the list, to name a few:</p>
+<ul class="countries">
+  {nextUp.map(([flag, name]) => <li><span aria-hidden="true">{flag}</span> {name}</li>)}
+</ul>
+
 <h1>Why did I make this site?</h1>
 <p>The main reason I made this was to sharpen my front-end development skills coming from a primarily back-end profile. But this site also serves as a place for me to talk about things I care about or share photos of cool stuff.</p>
 </Default>
+
+<style>
+  .languages {
+    max-width: 70ch;
+    padding-left: 1.25rem;
+    text-shadow: var(--text-shadow-soft);
+  }
+
+  .languages li + li {
+    margin-top: 0.25rem;
+  }
+
+  .countries {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    list-style: none;
+    padding: 0;
+    /* same reading measure and shadow as .main > p in style.css */
+    max-width: 70ch;
+    text-shadow: var(--text-shadow-soft);
+  }
+</style>

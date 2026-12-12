@@ -1,0 +1,30 @@
+---
+import "../styles/now-playing.css";
+---
+<!-- filled by src/scripts/now-playing.ts; removed if listenbrainz cannot be reached. -->
+<section class="now-playing" id="now-playing" aria-label="Last song I listened to" aria-busy="true">
+  <img class="np-art" alt="" width="96" height="96" hidden>
+  <div class="np-art np-art-empty" aria-hidden="true"><i class="fa-solid fa-music"></i></div>
+
+  <div class="np-info">
+    <p class="np-status">
+      <span class="np-bars" aria-hidden="true" hidden><span></span><span></span><span></span></span>
+      <span class="np-label">Loading last song…</span>
+    </p>
+    <a class="np-title" target="_blank" rel="noopener"></a>
+    <p class="np-artist"></p>
+
+    <div class="np-preview" hidden>
+      <button type="button" class="np-play" aria-label="Play 30s preview">
+        <i class="fa-solid fa-play" aria-hidden="true"></i>
+      </button>
+      <div class="np-progress" aria-hidden="true"><div class="np-progress-bar"></div></div>
+    </div>
+  </div>
+
+  <audio class="np-audio" preload="none"></audio>
+</section>
+
+<script>
+  import "../scripts/now-playing";
+</script>

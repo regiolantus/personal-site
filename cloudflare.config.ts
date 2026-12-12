@@ -2,7 +2,7 @@ import { bindings, defineConfig } from "cf/config";
 
 export default defineConfig({
   worker: {
-    name: "regiolantus",
+    name: "site",
     compatibilityDate: "2026-12-01",
     observability: { enabled: true },
     assets: {
@@ -20,6 +20,9 @@ export default defineConfig({
       // discord webhook pinged per new comment (src/server/discord.ts)
       // set TURNSTILE_SECRET; omit from .dev.vars to skip notificatoins
       DISCORD_WEBHOOK_URL: bindings.secret(),
+      // bearer token the anki add-on (anki-addon/) sends to POST /api/anki.
+      // unset: the route refuses every push.
+      ANKI_TOKEN: bindings.secret(),
     },
   },
 });

@@ -1,0 +1,64 @@
+---
+// a year of daily counts as a week-per-column heatmap, filled by
+// src/scripts/heatmap.ts from `endpoint` (a HeatmapResponse); the card removes
+// itself when the endpoint fails or has no days.
+import "../styles/heatmap.css";
+
+interface Props {
+  /** accessible name of the card, e.g. "My GitHub activity". */
+  label: string;
+  /** small caps line at the top, e.g. "GitHub activity". */
+  title: string;
+  /** font awesome classes for the icon beside the title. */
+  icon: string;
+  /** GET route returning a HeatmapResponse. */
+  endpoint: string;
+  /** what one count is, singular: "contribution", "review". */
+  unit: string;
+  /** where the total links to; plain text when omitted. */
+  href?: string;
+}
+
+const { label, title, icon, endpoint, unit, href } = Astro.props;
+const loading = `Loading ${unit}s…`;
+---
+<section class="heatmap" aria-label={label} aria-busy="true" data-heatmap={endpoint} data-unit={unit}>
+  <p class="hm-status">
+    <i class={icon} aria-hidden="true"></i>
+    {title}
+  </p>
+  {href
+    ? <a class="hm-total" href={href} target="_blank" rel="noopener">{loading}</a>
+    : <p class="hm-total">{loading}</p>}
+
+  <!-- one cell per day; the total and summary carry the same story for screen readers. -->
+  <div class="hm-body" aria-hidden="true">
+    <div class="hm-weekdays">
+      <span>Mon</span>
+      <span>Wed</span>
+      <span>Fri</span>
+    </div>
+    <div class="hm-scroll">
+      <div class="hm-grid"></div>
+    </div>
+  </div>
+
+  <div class="hm-foot">
+    <p class="hm-summary"></p>
+    <div class="hm-legend" aria-hidden="true">
+      Less
+      <span class="hm-cell" data-level="0"></span>
+      <span class="hm-cell" data-level="1"></span>
+      <span class="hm-cell" data-level="2"></span>
+      <span class="hm-cell" data-level="3"></span>
+      <span class="hm-cell" data-level="4"></span>
+      More
+    </div>
+  </div>
+
+  <div class="hm-tip" aria-hidden="true" hidden></div>
+</section>
+
+<script>
+  import "../scripts/heatmap";
+</script>

@@ -1,0 +1,161 @@
+.now-playing {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: 460px;
+  margin: 1.5rem 0;
+  padding: 0.75rem;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 8px;
+}
+
+.np-art {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.np-art-empty {
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  background: rgba(255, 255, 255, 0.08);
+  opacity: 0.6;
+}
+
+.np-art[hidden] {
+  display: none;
+}
+
+.np-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.np-status {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.75;
+}
+
+.np-title,
+.np-artist {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.np-title {
+  margin-top: 0.2rem;
+  font-weight: 600;
+  font-size: 1.05rem;
+  color: #fff;
+  text-decoration: none;
+}
+
+.np-title[href]:hover {
+  text-decoration: underline;
+}
+
+.np-artist {
+  margin: 0.1rem 0 0;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+.np-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+
+.np-preview[hidden] {
+  display: none;
+}
+
+.np-play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  font-size: 0.8rem;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.np-play:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.np-play:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.np-progress {
+  flex: 1;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.np-progress-bar {
+  width: 0;
+  height: 100%;
+  background: #fff;
+}
+
+/* equalizer shown while a song is playing */
+.np-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 0.8rem;
+}
+
+.np-bars[hidden] {
+  display: none;
+}
+
+.np-bars span {
+  width: 3px;
+  height: 100%;
+  background: #eb743b;
+  transform-origin: bottom;
+  animation: np-bounce 0.9s ease-in-out infinite alternate;
+}
+
+.np-bars span:nth-child(2) {
+  animation-delay: -0.3s;
+}
+
+.np-bars span:nth-child(3) {
+  animation-delay: -0.6s;
+}
+
+@keyframes np-bounce {
+  from { transform: scaleY(0.3); }
+  to { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .np-bars span {
+    animation: none;
+    transform: scaleY(0.7);
+  }
+}

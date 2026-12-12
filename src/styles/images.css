@@ -11,14 +11,3 @@ div.lfm-chart img {
   max-width: 900px;
   height: auto;
 }
-
-div.gallery img {
-  width:300px;
-  height: auto;
-}
-
-div.gallery {
-  display:flex;
-  flex-wrap:wrap;
-  justify-content:flex-start;
-}

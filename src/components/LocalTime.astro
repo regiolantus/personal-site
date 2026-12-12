@@ -1,0 +1,40 @@
+---
+// the page is prerendered, so the time is filled in by the browser and kept current.
+// hidden until then, so visitors without javascript see nothing.
+---
+<p class="local-time" id="local-time" hidden>
+  <i class="fa-regular fa-clock" aria-hidden="true"></i>
+  My local time: <time></time>
+</p>
+
+<script>
+  // tracks US Eastern daylight saving time (EST/EDT) by itself.
+  const TIME_ZONE = "America/New_York";
+
+  const root = document.getElementById("local-time");
+  const time = root?.querySelector("time");
+  if (root && time) {
+    const fmt = new Intl.DateTimeFormat("en-US", {
+      timeZone: TIME_ZONE,
+      hour: "numeric",
+      minute: "2-digit",
+      timeZoneName: "short",
+    });
+
+    const tick = () => {
+      const now = new Date();
+      time.textContent = fmt.format(now);
+      time.dateTime = now.toISOString();
+      // wake just after the next minute starts.
+      setTimeout(tick, 60_000 - (now.getTime() % 60_000) + 50);
+    };
+    tick();
+    root.hidden = false;
+  }
+</script>
+
+<style>
+  .local-time i {
+    margin-right: 0.3rem;
+  }
+</style>

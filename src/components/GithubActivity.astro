@@ -1,0 +1,12 @@
+---
+import Heatmap from "./Heatmap.astro";
+import { GITHUB_PROFILE } from "../server/github";
+---
+<Heatmap
+  label="My GitHub activity"
+  title="GitHub activity"
+  icon="fa-brands fa-github"
+  endpoint="/api/github-activity"
+  unit="contribution"
+  href={GITHUB_PROFILE}
+/>

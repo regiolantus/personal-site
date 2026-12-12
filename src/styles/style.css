@@ -1,16 +1,33 @@
 :root {
     --sidebar-width: 150px;
+    /* soft dark halo that lifts body-size text off the busy background
+       without dimming the background itself */
+    --text-shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.55), 0 2px 12px rgba(0, 0, 0, 0.4);
 }
 
 .container {
     width: 100%;
     display:grid;
     grid-template-areas: "sidebar main";
-    grid-template-columns: var(--sidebar-width) auto;
+    /* minmax(0, 1fr): the main column may shrink below its content's width,
+       so wide children wrap or shrink instead of pushing the page sideways. */
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+}
+
+/* Phone layout lives here, next to the base .container rule, so it always
+   wins the cascade. (sidebar.css is bundled before this file, so a .container
+   override placed there loses to the rule above.) */
+@media (max-width: 700px) {
+    .container {
+        grid-template-areas: "sidebar" "main";
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 body {
-  margin: 50px;
+  /* no margin: the sidebar and the blurred main panel meet with no gap and
+     reach the screen edges; .main pads its own text */
+  margin: 0;
   min-height: 100vh;
   background-color: rgba(41, 41, 41, 0.9);
   background-image: url("/assets/images/background.png");
@@ -31,7 +48,6 @@ main {
 
 @media (max-width: 700px) {
   body {
-    margin: 20px;
     background-attachment: scroll;
     background-position: 70% center;
   }
@@ -39,6 +55,14 @@ main {
 
 h1 {
   text-shadow: #423f3f 3px 3px;
+}
+
+/* body text sits straight on the background image on every page;
+   capped to a comfortable reading measure */
+.main > p {
+  max-width: 70ch;
+  text-wrap: pretty;
+  text-shadow: var(--text-shadow-soft);
 }
 
 .socials {
