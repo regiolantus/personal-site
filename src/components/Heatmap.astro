@@ -7,8 +7,10 @@ import "../styles/heatmap.css";
 interface Props {
   /** accessible name of the card, e.g. "My GitHub activity". */
   label: string;
-  /** small caps line at the top, e.g. "GitHub activity". */
+  /** the card's heading, in my voice, e.g. "Code I pushed". */
   title: string;
+  /** which illustration color fills the cells (src/styles/heatmap.css). */
+  tone: "petal" | "leaf" | "sky" | "amber";
   /** font awesome classes for the icon beside the title. */
   icon: string;
   /** GET route returning a HeatmapResponse. */
@@ -19,14 +21,14 @@ interface Props {
   href?: string;
 }
 
-const { label, title, icon, endpoint, unit, href } = Astro.props;
+const { label, title, tone, icon, endpoint, unit, href } = Astro.props;
 const loading = `Loading ${unit}s…`;
 ---
-<section class="heatmap" aria-label={label} aria-busy="true" data-heatmap={endpoint} data-unit={unit}>
-  <p class="hm-status">
+<section class="heatmap" aria-label={label} aria-busy="true" data-tone={tone} data-heatmap={endpoint} data-unit={unit}>
+  <h2 class="hm-status">
     <i class={icon} aria-hidden="true"></i>
     {title}
-  </p>
+  </h2>
   {href
     ? <a class="hm-total" href={href} target="_blank" rel="noopener">{loading}</a>
     : <p class="hm-total">{loading}</p>}

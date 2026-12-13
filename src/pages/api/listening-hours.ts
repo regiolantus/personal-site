@@ -4,6 +4,7 @@
 import type { APIRoute } from "astro";
 import { readTally, syncInBackground, WINDOW_HOURS, type Tally } from "../../server/listening-hours";
 import type { PunchcardResponse } from "../../types/punchcard";
+import { logError } from "../../server/log";
 
 export const prerender = false;
 
@@ -28,7 +29,7 @@ export const GET: APIRoute = async () => {
     // an empty answer hides the card; never let a browser keep that.
     return json(body, body.since ? ttl : 0);
   } catch (err) {
-    console.error(err);
+    logError("listening-hours", err);
     if (cached) return json(cached.body, 0);
     return json(empty("Could not load listens"), 0, 500);
   }

@@ -1,0 +1,2 @@
+# rendered component fixtures are compared byte for byte (test/components/render.test.ts).
+test/client/fixtures/*.html text eol=lf

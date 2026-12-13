@@ -2,6 +2,7 @@
 // a week-per-column heatmap of the last year, with a tooltip per day.
 import type { HeatmapDay, HeatmapResponse } from "../types/heatmap";
 import { bindTips } from "./tip";
+import { armReveal, playRevealOnView } from "./reveal";
 
 /** columns a month label needs before the next one may start. */
 const MIN_LABEL_GAP = 3;
@@ -62,11 +63,14 @@ function mount(root: HTMLElement, endpoint: string, unit: string): void {
     }
     days.forEach((day, i) => {
       const at = lead + i;
-      const cell = el("span", "hm-cell", "", Math.floor(at / 7) + 1, (at % 7) + 2);
+      const week = Math.floor(at / 7);
+      const cell = el("span", "hm-cell", "", week + 1, (at % 7) + 2);
+      cell.style.setProperty("--c", String(week));
       cell.dataset.level = String(day.level);
       cell.dataset.tip = describe(day);
       frag.append(cell);
     });
+    armReveal(root);
     grid.replaceChildren(frag);
 
     total.textContent = `${units(data.total)} in the last year`;
@@ -75,6 +79,7 @@ function mount(root: HTMLElement, endpoint: string, unit: string): void {
 
     // newest days sit at the right; show them first when the grid must scroll.
     scroll.scrollLeft = scroll.scrollWidth;
+    playRevealOnView(root);
   }
 
   function describe(day: HeatmapDay): string {

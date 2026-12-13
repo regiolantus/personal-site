@@ -47,7 +47,9 @@ export async function fetchLatestListen(): Promise<Listen | null> {
     getListens("/playing-now"),
     getListens("/listens?count=1"),
   ]);
-  if (playing.status === "rejected" && recent.status === "rejected") throw recent.reason;
+  if (playing.status === "rejected" && recent.status === "rejected") {
+    throw new Error(`listenbrainz unreachable: ${reason(playing.reason)}; ${reason(recent.reason)}`);
+  }
 
   const listen =
     (playing.status === "fulfilled" ? playing.value[0] : undefined) ??
@@ -75,7 +77,12 @@ export async function fetchListenTimes(
 
 async function getListens(path: string): Promise<LbListen[]> {
   const res = await fetch(API + path, { headers: { "User-Agent": "personal-site" } });
-  if (!res.ok) throw new Error(`listenbrainz ${path} error ${res.status}`);
+  if (!res.ok) {
+    // 429: listenbrainz limits each ip, and workers share their outgoing ips.
+    const reset = res.headers.get("X-RateLimit-Reset-In");
+    const limited = res.status === 429 && reset ? ` (rate limited, resets in ${reset}s)` : "";
+    throw new Error(`listenbrainz ${path} error ${res.status}${limited}`);
+  }
   const data = (await res.json()) as { payload?: { listens?: LbListen[] } };
   return data.payload?.listens ?? [];
 }
@@ -106,4 +113,8 @@ function toListen(l: LbListen): Listen {
       release && UUID.test(release) ? `https://coverartarchive.org/release/${release}/front-250` : null,
     deezerId,
   };
+}
+
+function reason(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
 }

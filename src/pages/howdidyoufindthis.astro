@@ -1,0 +1,116 @@
+---
+// unlisted, password-protected page. nothing links here and search engines are
+// told to skip it. rendered per request so the cookie can be checked; the
+// password check and session cookie live in src/server/hidden-page.ts.
+import Default from "../layouts/Default.astro";
+import { COOKIE, MAX_AGE_S, PATH, newSession, passwordMatches, validSession } from "../server/hidden-page";
+
+export const prerender = false;
+
+Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
+Astro.response.headers.set("Cache-Control", "private, no-store");
+
+const cookieOptions = { path: PATH, httpOnly: true, secure: true, sameSite: "lax" } as const;
+let error = "";
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData().catch(() => null);
+
+  if (form?.get("action") === "logout") {
+    Astro.cookies.delete(COOKIE, cookieOptions);
+    return Astro.redirect(PATH, 303);
+  }
+
+  const password = String(form?.get("password") ?? "");
+  const session = (await passwordMatches(password)) ? await newSession() : null;
+  if (session) {
+    Astro.cookies.set(COOKIE, session, { ...cookieOptions, maxAge: MAX_AGE_S });
+    // redirect so a refresh doesn't resubmit the form
+    return Astro.redirect(PATH, 303);
+  }
+  // a pause on every wrong guess slows down anyone trying passwords in bulk
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  Astro.response.status = 401;
+  error = "Wrong password.";
+}
+
+const signedIn = await validSession(Astro.cookies.get(COOKIE)?.value);
+---
+<Default title="How did you find this?">
+{signedIn ? (
+  <>
+    <h1>You found it</h1>
+    <p>Nothing here yet.</p>
+    <form method="post" class="hidden-logout">
+      <button type="submit" name="action" value="logout">Sign out</button>
+    </form>
+  </>
+) : (
+  <>
+    <h1>How did you find this?</h1>
+    <p>This page needs a password.</p>
+    <form method="post" class="hidden-login">
+      <label>
+        Password
+        <input type="password" name="password" autocomplete="current-password" required autofocus
+               aria-invalid={error ? "true" : undefined} aria-describedby={error ? "hidden-error" : undefined}>
+      </label>
+      {error && <p class="hidden-error" id="hidden-error" role="alert">{error}</p>}
+      <button type="submit">Enter</button>
+    </form>
+  </>
+)}
+</Default>
+
+<style>
+  .hidden-login {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    max-width: 320px;
+  }
+
+  .hidden-login label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .hidden-login input {
+    font: inherit;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 6px;
+    padding: 0.5rem;
+  }
+
+  .hidden-login button,
+  .hidden-logout button {
+    align-self: flex-start;
+    font: inherit;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 6px;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+  }
+
+  .hidden-login button:hover,
+  .hidden-logout button:hover {
+    background: rgba(255, 255, 255, 0.25);
+  }
+
+  .hidden-login input:focus-visible,
+  .hidden-login button:focus-visible,
+  .hidden-logout button:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+
+  .hidden-error {
+    margin: 0;
+    color: #ffb4a8;
+  }
+</style>

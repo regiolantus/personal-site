@@ -6,6 +6,7 @@ import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";
 import { MAX_PUSH_DAYS, type AnkiDay, type AnkiPush } from "../../types/anki";
 import type { HeatmapDay, HeatmapResponse } from "../../types/heatmap";
+import { logError } from "../../server/log";
 
 export const prerender = false;
 
@@ -33,7 +34,7 @@ export const GET: APIRoute = async () => {
     const cache = body.days.length ? "public, max-age=60" : "no-store";
     return json(body, 200, { "Cache-Control": cache });
   } catch (err) {
-    console.error(err);
+    logError("anki", err);
     const body: HeatmapResponse = { days: [], total: 0, error: "Could not load reviews" };
     return json(body, 500);
   }
@@ -73,7 +74,7 @@ export const POST: APIRoute = async ({ request }) => {
 
     return json({ stored: push.days.length });
   } catch (err) {
-    console.error(err);
+    logError("anki", err);
     return json({ error: "Internal error" }, 500);
   }
 };

@@ -2,6 +2,8 @@
 // rendered on demand.
 import type { APIRoute } from "astro";
 import { fetchContributions } from "../../server/github";
+import { logError } from "../../server/log";
+import { sharedLoad } from "../../server/shared-load";
 import type { HeatmapResponse } from "../../types/heatmap";
 
 export const prerender = false;
@@ -10,28 +12,21 @@ export const prerender = false;
 const TTL_MS = 60 * 60_000;
 
 // in-memory per isolate, like /api/now-playing.
-let cached: { at: number; body: HeatmapResponse } | null = null;
-let inflight: Promise<HeatmapResponse> | null = null;
+const calendar = sharedLoad(TTL_MS, load);
 
 export const GET: APIRoute = async () => {
-  if (cached && Date.now() - cached.at < TTL_MS) return json(cached.body);
-
   try {
-    inflight ??= load();
-    const body = await inflight;
-    cached = { at: Date.now(), body };
-    return json(body);
+    return json(await calendar.get());
   } catch (err) {
-    console.error(err);
-    if (cached) return json(cached.body);
+    logError("github-activity", err);
+    const stale = calendar.last();
+    if (stale) return json(stale);
     const body: HeatmapResponse = {
       days: [],
       total: 0,
       error: "Could not load contributions",
     };
     return json(body, 502);
-  } finally {
-    inflight = null;
   }
 };
 

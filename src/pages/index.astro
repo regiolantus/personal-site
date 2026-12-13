@@ -5,21 +5,127 @@ import LocalTime from "../components/LocalTime.astro";
 import GithubActivity from "../components/GithubActivity.astro";
 import AnkiActivity from "../components/AnkiActivity.astro";
 import ListeningHours from "../components/ListeningHours.astro";
+import AnilistActivity from "../components/AnilistActivity.astro";
+import AnilistRecent from "../components/AnilistRecent.astro";
 ---
 <Default title="Home">
-<div class="header">
+<div class="home">
+  <header class="intro">
     <h1 class="page-title">Regiolantus' corner of the internet</h1>
+    <p class="lede">If you found this, you're probably pretty cool.</p>
+    <LocalTime />
+  </header>
+
+  <div class="hero">
+    <NowPlaying />
+    <AnilistRecent />
+  </div>
+
+  <!-- a year of habits, one panel: each card keeps its own color, hairlines between them -->
+  <div class="habits">
+    <ListeningHours />
+    <GithubActivity />
+    <AnkiActivity />
+    <AnilistActivity />
+  </div>
 </div>
-
-<p class="lede">If you found this, you're probably pretty cool.</p>
-<LocalTime />
-
-<NowPlaying />
-
-<ListeningHours />
-
-<GithubActivity />
-
-<AnkiActivity />
 </Default>
 
+<style>
+  .home {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "intro" "hero" "habits";
+    align-items: start;
+  }
+
+  .intro { grid-area: intro; }
+  .hero { grid-area: hero; }
+  .habits { grid-area: habits; }
+
+  .intro :global(.page-title) {
+    margin-bottom: 0.3em;
+  }
+
+  .intro :global(.local-time) {
+    margin: 0;
+    color: var(--cream);
+    text-shadow: var(--text-shadow-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .intro :global(.local-time i) {
+    color: var(--sky);
+  }
+
+  .hero {
+    margin: 1.75rem 0 2rem;
+  }
+
+  .hero :global(.now-playing) {
+    margin: 0 0 1rem;
+  }
+
+  .hero :global(.anime-card) {
+    margin: 0;
+  }
+
+  /* the heatmaps share one panel, so they read as a set rather than
+     more cards; each keeps its own color from the illustration */
+  .habits {
+    position: relative;
+    max-width: 760px;
+    background: var(--panel-bg);
+    border-radius: 14px;
+    box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
+  }
+
+  /* the frame shared with the song and anime cards: a hairline set inside the
+     edge. cream here, since each row already carries its own color. */
+  .habits::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border: 1px solid var(--panel-line);
+    border-radius: 10px;
+    pointer-events: none;
+  }
+
+  /* inset to the frame, so the hairlines between cards meet it */
+  .habits :global(.heatmap) {
+    max-width: none;
+    margin: 0 5px;
+    padding: 1.1rem calc(1.15rem - 5px) 1rem;
+    background: none;
+    border-radius: 0;
+  }
+
+  .habits :global(.heatmap + .heatmap) {
+    border-top: 1px solid var(--panel-line);
+  }
+
+  /* every card removes itself when its data fails; then so does the panel */
+  .habits:not(:has(.heatmap)) {
+    display: none;
+  }
+
+  /* wide screens: the intro and the song on the left, the year of habits on
+     the right, starting level with the headline. the habits column claims its
+     full 760px first (narrower, the github and anki weeks start to scroll). */
+  @media (min-width: 1400px) {
+    .home {
+      grid-template-columns: minmax(360px, 1fr) minmax(0, 760px);
+      grid-template-rows: auto 1fr;
+      grid-template-areas:
+        "intro habits"
+        "hero habits";
+      column-gap: 3rem;
+      max-width: 1320px;
+      margin-top: 0.5rem;
+    }
+
+    .habits {
+      margin-top: 0.6rem;
+    }
+  }
+</style>

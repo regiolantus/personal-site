@@ -2,6 +2,7 @@
 // deezer's clip urls expire in about 15 minutes, so the page plays this stable url instead.
 import type { APIRoute } from "astro";
 import { getTrack } from "../../server/deezer";
+import { logError } from "../../server/log";
 
 export const prerender = false;
 
@@ -21,7 +22,7 @@ export const GET: APIRoute = async ({ url }) => {
       },
     });
   } catch (err) {
-    console.error(err);
+    logError("preview", err);
     return text("Could not load preview", 502);
   }
 };

@@ -3,6 +3,7 @@
 // no-op without webhook url (e.g. local dev, unless .dev.vars sets one).
 import { env, waitUntil } from "cloudflare:workers";
 import type { SiteComment } from "../types/comments";
+import { logError } from "./log";
 
 /** D1 database id, replaced at build time (see astro.config.ts). */
 declare const __D1_DATABASE_ID__: string;
@@ -72,6 +73,6 @@ async function send(
       console.error(`Discord webhook failed: ${res.status} ${await res.text()}`);
     }
   } catch (err) {
-    console.error("Discord webhook failed:", err);
+    logError("Discord webhook failed", err);
   }
 }

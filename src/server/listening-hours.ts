@@ -5,6 +5,7 @@
 // the year a little at a time; after that each sync only fetches what is new.
 import { env, waitUntil } from "cloudflare:workers";
 import { fetchListenTimes } from "./listenbrainz";
+import { logError } from "./log";
 
 const HOUR_S = 3600;
 /** hours the punchcard counts, ending now. */
@@ -57,7 +58,7 @@ let syncing: Promise<void> | null = null;
 export function syncInBackground(): void {
   if (syncing) return;
   syncing = sync()
-    .catch((err) => console.error(err))
+    .catch((err) => logError("listening-hours sync", err))
     .finally(() => (syncing = null));
   waitUntil(syncing);
 }

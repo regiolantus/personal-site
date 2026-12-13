@@ -44,6 +44,8 @@ const photosFor = (country: string) => {
 <Default title="About">
 <h1 class="page-title">Hi, I'm Regiolantus</h1>
 <p class="lede">People sometimes call me Regi, which looks a lot like REG1, so that's the protein you can spin <a href="#protein">further down this page</a>.</p>
+
+<div class="about">
 <p>I'm based in the US on the east coast and come from a life sciences background. Outside of work, I enjoy keeping animals and cooking, especially Chinese dishes.</p>
 
 <h2>Background</h2>
@@ -84,6 +86,7 @@ const photosFor = (country: string) => {
 
 <h2>Why did I make this site?</h2>
 <p>The main reason I made this was to sharpen my front-end development skills coming from a primarily back-end profile. But this site also serves as a place for me to talk about things I care about or share <a href="/photos">photos of cool stuff</a>.</p>
+</div>
 </Default>
 
 <style>
@@ -115,10 +118,54 @@ const photosFor = (country: string) => {
     text-shadow: var(--text-shadow-soft);
   }
 
+  /* .main is a flex column, where margins never collapse. a flex column
+     here (and the grid below, which doesn't collapse them either) keeps the
+     page's spacing as it was before this wrapper */
+  .about {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* same reading measure and shadow as .main > p in style.css, which no
+     longer reaches these paragraphs inside the .about wrapper */
+  .about > p {
+    max-width: 70ch;
+    text-wrap: pretty;
+    text-shadow: var(--text-shadow-soft);
+  }
+
   /* camera marks the countries that have a photo trip */
   .countries i {
     margin-left: 0.35em;
     font-size: 0.75em;
     opacity: 0.85;
+  }
+
+  /* wide screens: the protein moves out of the text into a column on the
+     right and stays in view while the page scrolls. on narrower screens it
+     stays inline, under the paragraph that introduces it. */
+  @media (min-width: 1200px) {
+    .about {
+      display: grid;
+      /* the text keeps its full 70ch measure; the viewer takes what's left */
+      grid-template-columns: minmax(0, 70ch) minmax(320px, 1fr);
+      column-gap: 3rem;
+    }
+
+    .about > * {
+      grid-column: 1;
+    }
+
+    /* spans every row the text fills (well under 50), so the sticky figure
+       can travel the full height of the text */
+    .about > :global(.protein) {
+      grid-column: 2;
+      grid-row: 1 / span 50;
+      align-self: start;
+      position: sticky;
+      top: 2rem;
+      /* level with the first paragraph's text, under its 1em top margin */
+      margin: 1em 0 0;
+    }
   }
 </style>

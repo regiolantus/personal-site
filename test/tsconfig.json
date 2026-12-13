@@ -1,0 +1,15 @@
+{
+  // the tests: node, DOM (happy-dom) and vitest types. `cloudflare:workers`
+  // resolves to the test double, as it does at runtime (vitest.config.ts).
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "types": ["node", "vitest/importMeta", "astro/client"],
+    "noEmit": true,
+    "paths": {
+      "cloudflare:workers": ["./helpers/cloudflare-workers.ts"]
+    }
+  },
+  "include": ["../.astro/types.d.ts", "./**/*", "../vitest.config.ts", "../src/env.d.ts"],
+  "exclude": ["./fixtures/**"]
+}
