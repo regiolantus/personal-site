@@ -25,6 +25,12 @@ const shortDayFmt = new Intl.DateTimeFormat("en-US", {
 });
 const toDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
+/** cards the browser fills from a source of its own, by their data-heatmap name, instead of a route. */
+const SOURCES: Record<string, () => Promise<HeatmapResponse>> = {
+  // anilist blocks cloudflare's workers, so the browser asks it (src/scripts/anilist-year.ts).
+  anilist: () => import("./anilist-year").then((m) => m.anilistYear()).then((year) => year.heatmap),
+};
+
 for (const root of document.querySelectorAll<HTMLElement>("[data-heatmap]")) {
   mount(root, root.dataset.heatmap!, root.dataset.unit ?? "event");
 }
@@ -101,13 +107,19 @@ function mount(root: HTMLElement, endpoint: string, unit: string): void {
   bindTips(root, tip, grid);
   scroll.addEventListener("scroll", () => (tip.hidden = true), { passive: true });
 
-  fetch(endpoint)
-    .then(async (res) => {
-      const data = (await res.json()) as HeatmapResponse;
-      if (!res.ok || !data.days?.length) throw new Error(data.error ?? "no days");
+  (SOURCES[endpoint] ?? (() => fromRoute(endpoint)))()
+    .then((data) => {
+      if (!data.days?.length) throw new Error(data.error ?? "no days");
       render(data);
     })
     .catch(() => root.remove());
+}
+
+async function fromRoute(endpoint: string): Promise<HeatmapResponse> {
+  const res = await fetch(endpoint);
+  const data = (await res.json()) as HeatmapResponse;
+  if (!res.ok) throw new Error(data.error ?? `status ${res.status}`);
+  return data;
 }
 
 function el(tag: string, className: string, text: string, col: number, row: number): HTMLElement {

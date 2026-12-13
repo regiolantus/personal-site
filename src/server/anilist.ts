@@ -1,8 +1,8 @@
 // anime and manga from anilist's public graphql api: a year of my list updates
 // ("watched episode 3 - 5"), read without a token, and shaped for the home page
-// heatmap and latest-update card. the cached load both routes share is in
-// src/server/anilist-year.ts, kept apart so components can import ANILIST_PROFILE
-// without the workers runtime.
+// heatmap and latest-update card. no workers runtime here: the browser runs it
+// (src/scripts/anilist-year.ts), since anilist blocks requests from cloudflare's
+// workers, and components import ANILIST_PROFILE from it.
 //
 // anilist's own activity history only reaches back a few weeks, so the heatmap
 // is built from the list updates themselves.
@@ -80,7 +80,9 @@ export async function fetchListUpdates(sinceMs: number): Promise<ListUpdate[]> {
         variables: { userId: ANILIST_USER_ID, since: Math.floor(sinceMs / 1000), page, perPage: PER_PAGE },
       }),
     });
-    if (!res.ok) throw new Error(`anilist error ${res.status}`);
+    // the start of the body says who refused and why: anilist answers a block,
+    // an outage or a rate limit as a graphql error.
+    if (!res.ok) throw new Error(`anilist error ${res.status}: ${(await res.text().catch(() => "")).slice(0, 160)}`);
     const body = (await res.json()) as RawBody;
     if (body.errors?.length) throw new Error(`anilist error: ${body.errors[0].message ?? "unknown"}`);
     const data = body.data?.Page;

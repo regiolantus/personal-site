@@ -1,50 +1,14 @@
-// anilist list updates (src/server/anilist.ts) and the two routes sharing one load
-// of them: /api/anilist-activity (the heatmap) and /api/anilist-recent (the card).
+// anilist list updates (src/server/anilist.ts): reading them, and shaping them for
+// the heatmap and the latest-update card. the browser loads them
+// (test/client/anilist.test.ts).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ListUpdate } from "../../src/server/anilist";
-import { call, quietErrors } from "../helpers/api";
+import { API, page, raw } from "../helpers/anilist";
 import { json, mockFetch, type FetchMock } from "../helpers/fetch";
 
-const API = "https://graphql.anilist.co";
 const DAY_MS = 86_400_000;
 // 3 pm in new york: the same calendar day there and in utc.
 const NOW = Date.parse("2026-12-12T20:00:00Z");
-
-interface RawOptions {
-  at?: string;
-  status?: string;
-  progress?: string | null;
-  type?: "ANIME" | "MANGA";
-  format?: string | null;
-  english?: string | null;
-  romaji?: string;
-  episodes?: number | null;
-  chapters?: number | null;
-  image?: string | null;
-  url?: string | null;
-}
-
-/** one ListActivity as anilist's graphql api answers it. */
-function raw(o: RawOptions = {}) {
-  return {
-    createdAt: Math.floor(Date.parse(o.at ?? "2026-12-04T01:30:41Z") / 1000),
-    status: o.status ?? "watched episode",
-    progress: o.progress === undefined ? "1 - 2" : o.progress,
-    media: {
-      type: o.type ?? "ANIME",
-      format: o.format === undefined ? "TV" : o.format,
-      siteUrl: o.url === undefined ? "https://anilist.co/anime/99420" : o.url,
-      episodes: o.episodes === undefined ? 12 : o.episodes,
-      chapters: o.chapters === undefined ? null : o.chapters,
-      title: { english: o.english === undefined ? "Girls' Last Tour" : o.english, romaji: o.romaji ?? "Shoujo Shuumatsu Ryokou" },
-      coverImage: { large: o.image === undefined ? "https://s4.anilist.co/cover.png" : o.image },
-    },
-  };
-}
-
-function page(activities: unknown[], hasNextPage = false) {
-  return { data: { Page: { pageInfo: { hasNextPage }, activities } } };
-}
 
 /** the graphql variables of each request sent, in order. */
 async function variables(net: FetchMock): Promise<Record<string, number>[]> {
@@ -130,7 +94,13 @@ describe("fetchListUpdates", () => {
   it("throws on an http error", async () => {
     net.on(API, new Response("too many requests", { status: 429 }));
     const { fetchListUpdates } = await server();
-    await expect(fetchListUpdates(NOW)).rejects.toThrow(/anilist error 429/);
+    await expect(fetchListUpdates(NOW)).rejects.toThrow(/anilist error 429: too many requests/);
+  });
+
+  it("names who refused, from the start of the body", async () => {
+    net.on(API, new Response("error code: 1010", { status: 403 }));
+    const { fetchListUpdates } = await server();
+    await expect(fetchListUpdates(NOW)).rejects.toThrow("anilist error 403: error code: 1010");
   });
 
   it("throws on a graphql error", async () => {
@@ -251,94 +221,5 @@ describe("toActivity", () => {
       url: "https://anilist.co/anime/99420",
       image: "https://s4.anilist.co/cover.png",
     });
-  });
-});
-
-describe("the anilist routes", () => {
-  async function routes() {
-    const activity = await import("../../src/pages/api/anilist-activity");
-    const recent = await import("../../src/pages/api/anilist-recent");
-    return { activity: activity.GET, recent: recent.GET };
-  }
-
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ["Date"], now: NOW });
-  });
-
-  it("answer the heatmap and the latest update, cached for ten minutes", async () => {
-    net.on(API, () => json(page([raw(), raw({ at: "2026-11-28T18:00:00Z", progress: "2 - 23" })])));
-    const { activity, recent } = await routes();
-
-    const heat = await call(activity, "/api/anilist-activity");
-    expect(heat.status).toBe(200);
-    expect(heat.headers.get("Cache-Control")).toBe("public, max-age=600");
-    const body = await heat.json();
-    expect(body.total).toBe(24);
-    expect(body.days).toHaveLength(365);
-
-    const latest = await call(recent, "/api/anilist-recent");
-    expect(latest.status).toBe(200);
-    expect(latest.headers.get("Cache-Control")).toBe("public, max-age=600");
-    expect((await latest.json()).activity).toMatchObject({ title: "Girls' Last Tour", action: "Watched episodes 1–2" });
-  });
-
-  it("share one load between them for ten minutes", async () => {
-    net.on(API, () => json(page([raw()])));
-    const { activity, recent } = await routes();
-    await Promise.all([call(activity, "/api/anilist-activity"), call(recent, "/api/anilist-recent")]);
-    expect(net.calls(API)).toHaveLength(1);
-    vi.setSystemTime(NOW + 9 * 60_000);
-    await call(recent, "/api/anilist-recent");
-    expect(net.calls(API)).toHaveLength(1);
-    vi.setSystemTime(NOW + 11 * 60_000);
-    await call(activity, "/api/anilist-activity");
-    expect(net.calls(API)).toHaveLength(2);
-  });
-
-  it("answer an empty heatmap and no activity for a quiet year", async () => {
-    net.on(API, json(page([])));
-    const { activity, recent } = await routes();
-    expect(await (await call(activity, "/api/anilist-activity")).json()).toEqual({ days: [], total: 0 });
-    expect(await (await call(recent, "/api/anilist-recent")).json()).toEqual({ activity: null });
-  });
-
-  it("serve the last answer when anilist fails later", async () => {
-    const errors = quietErrors();
-    net.on(API, json(page([raw()])));
-    const { activity, recent } = await routes();
-    await call(activity, "/api/anilist-activity");
-
-    net.on(API, new Response("", { status: 500 }));
-    vi.setSystemTime(NOW + 11 * 60_000);
-    const heat = await call(activity, "/api/anilist-activity");
-    expect(heat.status).toBe(200);
-    expect((await heat.json()).total).toBe(2);
-    const latest = await call(recent, "/api/anilist-recent");
-    expect(latest.status).toBe(200);
-    expect((await latest.json()).activity.title).toBe("Girls' Last Tour");
-    expect(errors).toHaveBeenCalledWith(expect.stringMatching(/^anilist-activity: Error: anilist error 500/));
-  });
-
-  it("answer 502 when anilist fails and nothing is cached", async () => {
-    const errors = quietErrors();
-    net.on(API, new Response("", { status: 500 }));
-    const { activity, recent } = await routes();
-
-    const heat = await call(activity, "/api/anilist-activity");
-    expect(heat.status).toBe(502);
-    expect(heat.headers.get("Cache-Control")).toBe("no-store");
-    expect(await heat.json()).toEqual({ days: [], total: 0, error: "Could not load anime" });
-
-    const latest = await call(recent, "/api/anilist-recent");
-    expect(latest.status).toBe(502);
-    expect(await latest.json()).toEqual({ activity: null, error: "Could not load anime" });
-    expect(errors).toHaveBeenCalledWith(expect.stringMatching(/^anilist-recent: /));
-  });
-
-  it("refuse other methods", async () => {
-    const { ALL } = await import("../../src/pages/api/anilist-recent");
-    const res = await call(ALL, "/api/anilist-recent", { method: "POST" });
-    expect(res.status).toBe(405);
-    expect(res.headers.get("Allow")).toBe("GET");
   });
 });

@@ -98,27 +98,35 @@ body {
     width: 100%;
     padding: 0;
     overflow: hidden;
-    /* opaque placeholder with its own hairline edge while the photo loads: reads as
-       "loading", never as a hole, and keeps the sharp page background from showing
-       through the open viewer's blur */
-    background: #2b2d32;
+    /* opaque placeholder while the full-size photo loads: warm bark, lit by a soft
+       petal glow, so it reads as part of the scene rather than a gray hole, and keeps
+       the sharp page background from showing through the open viewer's blur */
+    background:
+        radial-gradient(120% 90% at 30% 20%, color-mix(in oklch, var(--petal) 16%, transparent), transparent 70%),
+        oklch(0.25 0.025 45);
     border: 0;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--cream) 10%, transparent);
     cursor: zoom-in;
 }
 
-.tile:not(.loaded) {
-    animation: tile-loading 1.6s ease-in-out infinite alternate;
+/* a looping gif fills each waiting tile, then fades out as the
+   photo fades in. swap the file to change the animation. */
+.tile::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url("/assets/images/loading.gif") center / cover no-repeat;
+    transition: opacity 400ms ease;
+    pointer-events: none;
 }
 
-@keyframes tile-loading {
-    to {
-        background-color: #3a3c42;
-    }
+.tile.loaded::before {
+    opacity: 0;
 }
 
 /* the square lives on the image (not the button) so the collapsing trip row can measure it */
 .tile img {
+    position: relative;
     display: block;
     width: 100%;
     height: auto;
@@ -457,7 +465,8 @@ html:has(.viewer:modal) {
         transition: none;
     }
 
-    .tile:not(.loaded) {
-        animation: none;
+    /* a gif can't be paused from css, so the tile stays plain */
+    .tile::before {
+        display: none;
     }
 }

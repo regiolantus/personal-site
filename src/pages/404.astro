@@ -3,5 +3,27 @@ import Default from "../layouts/Default.astro";
 ---
 <Default title="Not found">
 <h1>Page not found</h1>
+<img class="lost" src="/assets/images/404.gif" alt="" decoding="async" />
 <p>That page doesn't exist. <a href="/">Back to the home page</a>.</p>
 </Default>
+
+<style>
+  h1,
+  p {
+    text-align: center;
+  }
+
+  /* the site caps a paragraph's width for reading; centre that box too */
+  p {
+    margin-inline: auto;
+  }
+
+  .lost {
+    display: block;
+    width: min(100%, 420px);
+    height: auto;
+    margin: 0 auto 1rem;
+    border-radius: 14px;
+    box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
+  }
+</style>
