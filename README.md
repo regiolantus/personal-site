@@ -11,7 +11,7 @@ Comments use cloudflare D1, and optionally send discord notifications via webhoo
 | `src/pages/` | one file per page (`about.astro` serves `/about`) |
 | `src/pages/api/comments.ts` | comments api (GET list, POST with turnstile check) |
 | `src/pages/api/anki.ts` | anki review heatmap (GET), pushes from the add-on (POST, `ANKI_TOKEN`) |
-| `src/pages/api/anilist-*.ts` | anilist heatmap (`anilist-activity`) and latest update card (`anilist-recent`), from the public graphql api, no key |
+| `src/scripts/anilist-year.ts` | anilist heatmap and latest update card, loaded in the browser from the public graphql api (no key); anilist blocks requests from cloudflare workers |
 | `anki-addon/` | anki add-on that pushes daily reviews to the site; setup in its readme |
 | `src/server/` | worker-only code (discord notifications) |
 | `src/layouts/`, `src/components/` | page shell, sidebar, socials, comments section |

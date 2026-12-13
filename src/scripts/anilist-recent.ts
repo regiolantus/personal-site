@@ -1,5 +1,7 @@
-// fills the AnilistRecent card from /api/anilist-recent, once per page load.
-import type { AnilistActivity, AnilistRecentResponse } from "../types/anilist";
+// fills the AnilistRecent card from anilist itself, once per page load
+// (src/scripts/anilist-year.ts, shared with the heatmap).
+import type { AnilistActivity } from "../types/anilist";
+import { anilistYear } from "./anilist-year";
 import { timeAgo } from "./time-ago";
 
 (function () {
@@ -35,11 +37,10 @@ import { timeAgo } from "./time-ago";
     root!.removeAttribute("aria-busy");
   }
 
-  fetch("/api/anilist-recent")
-    .then(async (res) => {
-      const data = (await res.json()) as AnilistRecentResponse;
-      if (!res.ok || !data.activity) throw new Error(data.error ?? "no activity");
-      render(data.activity);
+  anilistYear()
+    .then(({ recent }) => {
+      if (!recent) throw new Error("no update this year");
+      render(recent);
     })
     .catch(() => root.remove());
 })();

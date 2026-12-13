@@ -1,5 +1,5 @@
-// shapes shared by /api/anilist-recent and the browser script drawing the card
-// (src/scripts/anilist-recent.ts). the heatmap route answers a HeatmapResponse.
+// the latest-update card's view of one anilist update, made by src/server/anilist.ts
+// and drawn by src/scripts/anilist-recent.ts.
 
 export interface AnilistActivity {
   /** what happened, in my words for the card: "Watched episodes 3–5", "Finished". */
@@ -14,10 +14,4 @@ export interface AnilistActivity {
   url: string | null;
   /** cover art url, or null. */
   image: string | null;
-}
-
-export interface AnilistRecentResponse {
-  /** null when there has been no list update in the last year (the card hides). */
-  activity: AnilistActivity | null;
-  error?: string;
 }

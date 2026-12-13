@@ -1,5 +1,6 @@
 ---
-// a year of anime episodes from my anilist updates (src/server/anilist.ts).
+// a year of anime episodes from my anilist updates (src/server/anilist.ts),
+// loaded in the browser: anilist blocks cloudflare's workers.
 import Heatmap from "./Heatmap.astro";
 import { ANILIST_PROFILE } from "../server/anilist";
 ---
@@ -8,7 +9,7 @@ import { ANILIST_PROFILE } from "../server/anilist";
   title="Anime I watched"
   tone="amber"
   icon="fa-solid fa-tv"
-  endpoint="/api/anilist-activity"
+  endpoint="anilist"
   unit="episode"
   href={ANILIST_PROFILE}
 />

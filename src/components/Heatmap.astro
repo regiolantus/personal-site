@@ -13,7 +13,8 @@ interface Props {
   tone: "petal" | "leaf" | "sky" | "amber";
   /** font awesome classes for the icon beside the title. */
   icon: string;
-  /** GET route returning a HeatmapResponse. */
+  /** GET route returning a HeatmapResponse, or the name of a source the
+      browser loads itself (SOURCES in src/scripts/heatmap.ts). */
   endpoint: string;
   /** what one count is, singular: "contribution", "review". */
   unit: string;
