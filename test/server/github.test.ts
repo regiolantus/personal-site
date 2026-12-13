@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HeatmapResponse } from "../../src/types/heatmap";
 import { call, quietErrors } from "../helpers/api";
-import { mockFetch, type FetchMock } from "../helpers/fetch";
+import { cancellable, mockFetch, type FetchMock } from "../helpers/fetch";
 
 const CALENDAR = "https://github.com/users/regiolantus/contributions";
 
@@ -129,14 +129,32 @@ describe("GET /api/github-activity", () => {
     expect(net.calls(CALENDAR)).toHaveLength(1);
   });
 
-  it("answers 502 with an empty heatmap when github fails and nothing is cached", async () => {
+  it("still answers visitors who joined a load that died with the visitor who started it", async () => {
     quietErrors();
+    const starterFetch = cancellable();
+    net.on(CALENDAR, starterFetch.handler);
+    const { GET } = await route();
+    const starter = call(GET, "/api/github-activity");
+    const joiner = call(GET, "/api/github-activity");
+    await vi.waitFor(() => expect(net.calls(CALENDAR)).toHaveLength(1));
+
+    net.on(CALENDAR, () => new Response(calendarHtml(days)));
+    starterFetch.cancel();
+    expect((await starter).status).toBe(502);
+    const res = await joiner;
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ days, total: 5 });
+  });
+
+  it("answers 502 with an empty heatmap when github fails and nothing is cached", async () => {
+    const errors = quietErrors();
     net.on(CALENDAR, new Response("", { status: 500 }));
     const { GET } = await route();
     const res = await call(GET, "/api/github-activity");
     expect(res.status).toBe(502);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect((await res.json()) as HeatmapResponse).toEqual({ days: [], total: 0, error: "Could not load contributions" });
+    expect(errors).toHaveBeenCalledWith(expect.stringMatching(/^github-activity: Error: .*500/));
   });
 
   it("serves the stale answer when github fails after expiry", async () => {

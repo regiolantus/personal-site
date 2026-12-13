@@ -71,3 +71,18 @@ function toHandler(h: Handler | Response | object): Handler {
   if (h instanceof Response) return () => h.clone();
   return () => json(h);
 }
+
+/**
+ * a fetch that hangs until `cancel()`, then fails the way workerd fails the fetches
+ * of a request whose visitor went away. register the next answer before cancelling:
+ * a retry can run as soon as the cancel lands.
+ */
+export function cancellable(): { handler: Handler; cancel: () => void } {
+  let cancel!: () => void;
+  const lost = new Promise<never>((_, reject) => {
+    cancel = () => reject(new Error("Network connection lost."));
+  });
+  // only the requests that fetched it should see the rejection.
+  lost.catch(() => {});
+  return { handler: () => lost, cancel };
+}

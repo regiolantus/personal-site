@@ -1,0 +1,14 @@
+---
+// a year of anime episodes from my anilist updates (src/server/anilist.ts).
+import Heatmap from "./Heatmap.astro";
+import { ANILIST_PROFILE } from "../server/anilist";
+---
+<Heatmap
+  label="My anime watching"
+  title="Anime I watched"
+  tone="amber"
+  icon="fa-solid fa-tv"
+  endpoint="/api/anilist-activity"
+  unit="episode"
+  href={ANILIST_PROFILE}
+/>

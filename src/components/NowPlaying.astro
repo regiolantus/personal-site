@@ -1,10 +1,17 @@
 ---
 import "../styles/now-playing.css";
 ---
-<!-- filled by src/scripts/now-playing.ts; removed if listenbrainz cannot be reached. -->
+<!-- filled by src/scripts/now-playing.ts; removed if it still cannot load after a few retries. -->
 <section class="now-playing" id="now-playing" aria-label="Last song I listened to" aria-busy="true">
-  <img class="np-art" alt="" width="96" height="96" hidden>
-  <div class="np-art np-art-empty" aria-hidden="true"><i class="fa-solid fa-music"></i></div>
+  <!-- the cover is a record sleeve: the disc behind it peeks out, slides further
+       out on hover, and spins while I'm listening or the preview plays. -->
+  <div class="np-sleeve">
+    <div class="np-record" aria-hidden="true">
+      <div class="np-disc"><span class="np-record-label"></span></div>
+    </div>
+    <img class="np-art" alt="" width="96" height="96" hidden>
+    <div class="np-art np-art-empty" aria-hidden="true"><i class="fa-solid fa-music"></i></div>
+  </div>
 
   <div class="np-info">
     <p class="np-status">

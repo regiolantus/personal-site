@@ -23,7 +23,7 @@ export default defineConfig({
     unstubEnvs: true,
     coverage: {
       provider: "v8",
-      include: ["src/pages/api/**", "src/server/**", "src/scripts/comments.ts", "src/scripts/heatmap.ts", "src/scripts/tip.ts"],
+      include: ["src/pages/api/**", "src/server/**", "src/scripts/comments.ts", "src/scripts/heatmap.ts", "src/scripts/now-playing.ts", "src/scripts/tip.ts"],
     },
     projects: [
       // astro components rendered to the fixtures the client tests mount.

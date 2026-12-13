@@ -111,6 +111,6 @@ describe("notifyNewComment", () => {
     const { notifyNewComment } = await import("../../src/server/discord");
     expect(() => notifyNewComment(comment, "/about", "https://example.test")).not.toThrow();
     await settleWaitUntil();
-    expect(errors).toHaveBeenCalledWith("Discord webhook failed:", expect.any(TypeError));
+    expect(errors).toHaveBeenCalledWith("Discord webhook failed: TypeError: fetch failed");
   });
 });

@@ -54,3 +54,8 @@ export async function settleWaitUntil(): Promise<void> {
 export function pendingWaitUntil(): number {
   return state.pending.length;
 }
+
+/** takes the promises handed to waitUntil so far and reports how each settled. */
+export async function takeWaitUntilResults(): Promise<PromiseSettledResult<unknown>[]> {
+  return Promise.allSettled(state.pending.splice(0));
+}

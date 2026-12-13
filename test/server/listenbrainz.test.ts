@@ -76,10 +76,28 @@ describe("fetchLatestListen", () => {
     expect((await fetchLatestListen())?.name).toBe("Reckoner");
   });
 
-  it("throws only when both endpoints fail", async () => {
+  it("throws only when both endpoints fail, naming both failures", async () => {
     net.on(PLAYING, json({}, 503));
+    net.on(LISTENS, () => {
+      throw new TypeError("fetch failed");
+    });
+    await expect(fetchLatestListen()).rejects.toThrow(
+      "listenbrainz unreachable: listenbrainz /playing-now error 503; fetch failed"
+    );
+  });
+
+  it("says when listenbrainz rate limits, and for how long", async () => {
+    net.on(PLAYING, json({}, 429, { "X-RateLimit-Reset-In": "7" }));
+    net.on(LISTENS, json({}, 429, { "X-RateLimit-Reset-In": "7" }));
+    await expect(fetchLatestListen()).rejects.toThrow(
+      "listenbrainz /listens?count=1 error 429 (rate limited, resets in 7s)"
+    );
+  });
+
+  it("reports a 429 without the reset header as a plain error", async () => {
+    net.on(PLAYING, json({}, 429));
     net.on(LISTENS, json({}, 429));
-    await expect(fetchLatestListen()).rejects.toThrow("listenbrainz /listens?count=1 error 429");
+    await expect(fetchLatestListen()).rejects.toThrow(/error 429; .*error 429$/);
   });
 
   it("links the origin url when it is http(s)", async () => {

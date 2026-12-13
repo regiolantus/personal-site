@@ -5,6 +5,7 @@
 // set LIVE_DISCORD_WEBHOOK_URL to also post a test message to a discord webhook.
 import { describe, expect, it } from "vitest";
 import { POST as postComment } from "../../src/pages/api/comments";
+import { fetchListUpdates } from "../../src/server/anilist";
 import { findTrack, getTrack } from "../../src/server/deezer";
 import { fetchContributions } from "../../src/server/github";
 import { fetchLatestListen, fetchListenTimes } from "../../src/server/listenbrainz";
@@ -86,6 +87,23 @@ describe("github", () => {
       expect(Date.parse(days[i].date) - Date.parse(days[i - 1].date)).toBe(DAY_MS);
     }
     expect(Math.abs(Date.parse(days.at(-1)!.date) - Date.now())).toBeLessThan(3 * DAY_MS);
+  });
+});
+
+describe("anilist", () => {
+  it("still answers my list updates in the shape we parse, newest first", async () => {
+    const updates = await fetchListUpdates(Date.now() - 365 * DAY_MS);
+    // a quiet year is possible; the shape check needs at least one update.
+    expect(updates.length).toBeGreaterThan(0);
+    for (const u of updates) {
+      expect(u.at).toBeGreaterThan(Date.now() - 366 * DAY_MS);
+      expect(u.status).toMatch(/^[a-z ]+$/);
+      expect(["ANIME", "MANGA"]).toContain(u.type);
+      expect(u.title.length).toBeGreaterThan(0);
+      if (u.url) expect(u.url).toMatch(/^https:\/\/anilist\.co\//);
+      if (u.image) expect(u.image).toMatch(/^https:\/\//);
+    }
+    for (let i = 1; i < updates.length; i++) expect(updates[i].at).toBeLessThanOrEqual(updates[i - 1].at);
   });
 });
 

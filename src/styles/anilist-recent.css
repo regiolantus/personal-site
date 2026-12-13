@@ -1,0 +1,186 @@
+/* the latest anime update on the home page: a quieter sibling of the now-playing
+   hero (src/styles/now-playing.css), with a portrait cover and the amber tone.
+   its cover, blurred and darkened, lights the card from behind the same way.
+   the cover sits in a case whose spine carries the format. */
+.anime-card {
+  --ac-cover-width: clamp(64px, 11vw, 84px);
+  --ac-spine: clamp(11px, 1.6vw, 14px);
+  --ac-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: clamp(0.9rem, 2vw, 1.25rem);
+  max-width: 640px;
+  margin: 0 0 1.5rem;
+  padding: clamp(0.7rem, 1.6vw, 0.9rem);
+  background: var(--panel-bg);
+  border-radius: 14px;
+  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
+}
+
+/* --ac-cover is set by src/scripts/anilist-recent.ts; none until a cover loads */
+.anime-card::before {
+  content: "";
+  position: absolute;
+  inset: -25%;
+  z-index: -1;
+  background: var(--ac-cover, none) center / cover no-repeat;
+  filter: blur(40px) saturate(1.35) brightness(0.42);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+/* the frame: the same inset hairline as the now-playing card, in amber */
+.anime-card::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid color-mix(in oklch, var(--amber) 32%, transparent);
+  border-radius: 10px;
+  pointer-events: none;
+}
+
+/* the case: spine on the left, the cover behind a clear sleeve. on hover it
+   swings its spine toward you, as if pulled off a shelf. */
+.ac-case {
+  position: relative;
+  flex: none;
+  display: flex;
+  /* dark plastic: a lip round the cover, the spine down its left */
+  padding: 3px 3px 3px 0;
+  background: oklch(0.17 0.02 45);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  transform-origin: right center;
+  transition: transform 0.6s var(--ac-ease), box-shadow 0.6s var(--ac-ease);
+}
+
+.anime-card:hover .ac-case,
+.anime-card:focus-within .ac-case {
+  transform: perspective(500px) rotateY(16deg) translateX(-2px);
+  box-shadow: 0 10px 22px -8px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* a sheen on the plastic sleeve over the cover */
+.ac-case::after {
+  content: "";
+  position: absolute;
+  inset: 3px 3px 3px var(--ac-spine);
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(118deg, rgba(255, 255, 255, 0.16) 0 14%, transparent 30% 72%, rgba(255, 255, 255, 0.06) 86%);
+  pointer-events: none;
+}
+
+/* sunlit wood, darker at the hinge and the outer edge, with the format read
+   down it the way a shelf of cases reads */
+.ac-spine {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--ac-spine);
+  margin: -3px 0;
+  overflow: hidden;
+  border-radius: 6px 0 0 6px;
+  background: linear-gradient(to right,
+    oklch(0.50 0.10 50) 0%,
+    var(--amber) 35%,
+    oklch(0.66 0.11 50) 75%,
+    oklch(0.42 0.08 50) 100%);
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  color: oklch(0.22 0.04 45);
+  writing-mode: vertical-rl;
+}
+
+/* anilist covers are portrait, about 2:3 */
+.ac-cover {
+  flex: none;
+  width: var(--ac-cover-width);
+  aspect-ratio: 7 / 10;
+  height: auto;
+  border-radius: 0 3px 3px 0;
+  object-fit: cover;
+}
+
+.ac-cover-empty {
+  display: grid;
+  place-items: center;
+  font-size: 1.6rem;
+  color: var(--amber);
+  background: oklch(0.29 0.03 40);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ac-case {
+    transition: none;
+  }
+
+  .anime-card:hover .ac-case,
+  .anime-card:focus-within .ac-case {
+    transform: none;
+  }
+}
+
+.ac-cover[hidden] {
+  display: none;
+}
+
+.ac-info {
+  flex: 1;
+  min-width: 0;
+}
+
+/* "Watched episodes 3–5 · 2 days ago" */
+.ac-status {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--amber);
+}
+
+.ac-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  margin-top: 0.25rem;
+  /* room for the last line's underline inside the clamp (see .np-title) */
+  padding-bottom: 0.1em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.2rem;
+  line-height: 1.2;
+  color: #fff;
+  text-decoration: none;
+  text-wrap: balance;
+}
+
+.ac-title[href]:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--amber);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.1em;
+}
+
+.ac-title:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.ac-details {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+  color: color-mix(in oklch, var(--cream) 85%, transparent);
+}
+
+.ac-details[hidden] {
+  display: none;
+}

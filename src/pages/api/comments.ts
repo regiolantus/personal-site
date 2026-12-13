@@ -4,6 +4,7 @@
 import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";
 import { notifyNewComment } from "../../server/discord";
+import { logError } from "../../server/log";
 import {
   ANON_NAME,
   MAX_BODY,
@@ -37,7 +38,7 @@ export const GET: APIRoute = async ({ url }) => {
 
     return json({ comments: results });
   } catch (err) {
-    console.error(err);
+    logError("comments", err);
     return json({ error: "Internal error" }, 500);
   }
 };
@@ -88,7 +89,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     notifyNewComment(comment, page, new URL(request.url).origin);
     return json({ comment }, 201);
   } catch (err) {
-    console.error(err);
+    logError("comments", err);
     return json({ error: "Internal error" }, 500);
   }
 };

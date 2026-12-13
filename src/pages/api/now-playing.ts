@@ -3,6 +3,8 @@
 import type { APIRoute } from "astro";
 import { fetchLatestListen } from "../../server/listenbrainz";
 import { findTrack, getTrack, type DeezerMatch } from "../../server/deezer";
+import { logError } from "../../server/log";
+import { sharedLoad } from "../../server/shared-load";
 import type { NowPlayingResponse } from "../../types/now-playing";
 
 export const prerender = false;
@@ -13,26 +15,19 @@ const TTL_MS = 30_000;
 const MAX_MATCHES = 200;
 
 // in-memory: the cache api does nothing on workers.dev, and this needs no extra binding.
-let cached: { at: number; body: NowPlayingResponse } | null = null;
-let inflight: Promise<NowPlayingResponse> | null = null;
+// concurrent visitors share one upstream request.
+const latest = sharedLoad(TTL_MS, load);
 const matches = new Map<string, DeezerMatch | null>();
 
 export const GET: APIRoute = async () => {
-  if (cached && Date.now() - cached.at < TTL_MS) return json(cached.body);
-
   try {
-    // concurrent visitors share one upstream request.
-    inflight ??= load();
-    const body = await inflight;
-    cached = { at: Date.now(), body };
-    return json(body);
+    return json(await latest.get());
   } catch (err) {
-    console.error(err);
+    logError("now-playing", err);
     // stale beats nothing when listenbrainz hiccups.
-    if (cached) return json(cached.body);
+    const stale = latest.last();
+    if (stale) return json(stale);
     return json({ track: null, error: "Could not load listens" }, 502);
-  } finally {
-    inflight = null;
   }
 };
 
@@ -78,7 +73,7 @@ async function matchFor(
     matches.set(key, match);
     return match;
   } catch (err) {
-    console.error(err);
+    logError("now-playing deezer match", err);
     return null;
   }
 }

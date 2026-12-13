@@ -1,8 +1,11 @@
 // fills the NowPlaying card from /api/now-playing and plays its preview clip.
 // refreshes every minute while the tab is visible and no preview is playing.
 import type { NowPlayingResponse, NowPlayingTrack } from "../types/now-playing";
+import { timeAgo } from "./time-ago";
 
 const REFRESH_MS = 60_000;
+/** waits before retrying a card that has not loaded yet; it is removed once these run out. */
+export const RETRY_MS = [5_000, 15_000, 60_000];
 const PREVIEW_VOLUME = 0.05;
 /** localStorage key for the visitor's chosen volume (0 to 1) and mute. */
 const VOLUME_KEY = "np-volume";
@@ -42,6 +45,8 @@ const SEEK_KEYS: Record<string, number> = { ArrowLeft: -5, ArrowDown: -5, ArrowR
     root!.removeAttribute("aria-busy");
 
     bars.hidden = !t.nowPlaying;
+    // spins the record (src/styles/now-playing.css).
+    root!.toggleAttribute("data-live", t.nowPlaying);
     label.textContent = t.nowPlaying ? "Listening now" : `Last listened ${timeAgo(t.playedAt)}`;
     title.textContent = t.name;
     if (t.url && /^https?:\/\//.test(t.url)) title.href = t.url;
@@ -52,6 +57,8 @@ const SEEK_KEYS: Record<string, number> = { ArrowLeft: -5, ArrowDown: -5, ArrowR
       if (art.src !== t.image) art.src = t.image;
       art.alt = t.album ? `${t.album} cover` : "";
     }
+    // the blurred cover behind the card (src/styles/now-playing.css).
+    root!.style.setProperty("--np-cover", t.image ? `url(${JSON.stringify(t.image)})` : "none");
     art.hidden = !t.image;
     artEmpty.hidden = !!t.image;
 
@@ -67,23 +74,56 @@ const SEEK_KEYS: Record<string, number> = { ArrowLeft: -5, ArrowDown: -5, ArrowR
     }
   }
 
+  let loading = false;
+  /** failed loads before the first song showed; they stop counting once one shows. */
+  let failures = 0;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+
   async function load(): Promise<void> {
     // never swap the song out from under a playing preview.
-    if (document.hidden || !audio.paused) return;
+    if (loading || document.hidden || !audio.paused) return;
+    clearTimeout(retry);
+    retry = undefined;
+    loading = true;
     try {
       const res = await fetch("/api/now-playing");
       const data = (await res.json()) as NowPlayingResponse;
-      if (!res.ok || !data.track) throw new Error(data.error ?? "no track");
+      if (!res.ok) throw new Error(data.error ?? `status ${res.status}`);
+      // the account has no listens: nothing to show, and nothing to retry.
+      if (!data.track) {
+        if (!shown) stop();
+        return;
+      }
       render(data.track);
     } catch {
-      // keep the last good card; with none yet, drop the placeholder.
-      if (!shown) root!.remove();
+      // keep the last good card. with none yet, keep the placeholder and retry
+      // a few times: one blip must not hide the card until the next page load.
+      if (!shown) retryLater();
+    } finally {
+      loading = false;
     }
+  }
+
+  function retryLater(): void {
+    if (failures >= RETRY_MS.length) return stop();
+    retry = setTimeout(() => {
+      retry = undefined;
+      load();
+    }, RETRY_MS[failures++]);
+  }
+
+  /** drops the card for good, and with it the refreshes. */
+  function stop(): void {
+    clearInterval(refresh);
+    clearTimeout(retry);
+    document.removeEventListener("visibilitychange", onVisible);
+    root!.remove();
   }
 
   function setPlaying(playing: boolean): void {
     playIcon.className = playing ? "fa-solid fa-pause" : "fa-solid fa-play";
     play.setAttribute("aria-label", playing ? "Pause preview" : "Play 30s preview");
+    root!.toggleAttribute("data-playing", playing);
   }
 
   play.addEventListener("click", () => {
@@ -186,8 +226,10 @@ const SEEK_KEYS: Record<string, number> = { ArrowLeft: -5, ArrowDown: -5, ArrowR
     writeStorage(MUTED_KEY, audio.muted ? "1" : "0");
   });
 
-  document.addEventListener("visibilitychange", () => load());
-  setInterval(load, REFRESH_MS);
+  const onVisible = () => load();
+  document.addEventListener("visibilitychange", onVisible);
+  // a pending retry already has its time; the minute refresh would only cut it short.
+  const refresh = setInterval(() => retry === undefined && load(), REFRESH_MS);
   load();
 })();
 
@@ -217,14 +259,3 @@ function clock(seconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-/** "just now", "5 min ago", "3 hr ago", "yesterday", "4 days ago". */
-function timeAgo(iso: string | null): string {
-  if (!iso) return "recently";
-  const minutes = Math.round((Date.now() - Date.parse(iso)) / 60_000);
-  if (!(minutes >= 1)) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} hr ago`;
-  const days = Math.round(hours / 24);
-  return days === 1 ? "yesterday" : `${days} days ago`;
-}

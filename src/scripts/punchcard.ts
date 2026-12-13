@@ -2,6 +2,7 @@
 // weekday-by-hour grid of a year of listens, with a tooltip per hour.
 import type { PunchcardResponse } from "../types/punchcard";
 import { bindTips } from "./tip";
+import { armReveal, playRevealOnView } from "./reveal";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -22,10 +23,12 @@ function mount(root: HTMLElement, endpoint: string): void {
   const cells = grid.querySelectorAll<HTMLElement>(".hm-cell");
 
   function render(data: PunchcardResponse): void {
+    armReveal(root);
     data.counts.forEach((row, day) =>
       row.forEach((count, hour) => {
         const cell = cells[day * 24 + hour];
         cell.dataset.level = String(data.levels[day][hour]);
+        cell.style.setProperty("--c", String(hour));
         cell.dataset.tip = `${count ? listens(count) : "No listens"} on ${DAYS[day]}s, ${hourRange(hour)}`;
       })
     );
@@ -34,6 +37,7 @@ function mount(root: HTMLElement, endpoint: string): void {
     total.textContent = `${listens(data.total)} ${data.fullYear ? "in the last year" : `since ${since}`}`;
     summary.textContent = summarize(data);
     root.removeAttribute("aria-busy");
+    playRevealOnView(root);
   }
 
   bindTips(root, tip, grid);

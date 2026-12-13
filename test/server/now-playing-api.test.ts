@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NowPlayingResponse } from "../../src/types/now-playing";
 import { call, quietErrors } from "../helpers/api";
-import { json, mockFetch, type FetchMock } from "../helpers/fetch";
+import { pendingWaitUntil, settleWaitUntil } from "../helpers/cloudflare-workers";
+import { cancellable, json, mockFetch, type FetchMock } from "../helpers/fetch";
 
 const LB = "https://api.listenbrainz.org/1/user/regiolantus";
 const PLAYING = `${LB}/playing-now`;
@@ -185,14 +186,58 @@ describe("GET /api/now-playing", () => {
     expect(net.calls(LISTENS)).toHaveLength(1);
   });
 
+  it("hands the shared upstream load to waitUntil, so it outlives the visitor who started it", async () => {
+    net.on(PLAYING, { payload: { listens: [] } });
+    net.on(LISTENS, lbListen());
+    net.on(SEARCH, { data: [] });
+    await settleWaitUntil();
+    await nowPlaying();
+    expect(pendingWaitUntil()).toBe(1);
+  });
+
+  // the production bug: a visitor left mid-load, workers cancelled their request and
+  // its listenbrainz fetches, and every visitor sharing that load got a 502.
+  it("still answers visitors who joined a load that died with the visitor who started it", async () => {
+    const errors = quietErrors();
+    const starterFetches = cancellable();
+    net.on(PLAYING, starterFetches.handler);
+    net.on(LISTENS, starterFetches.handler);
+    net.on(SEARCH, { data: [] });
+    const { GET } = await import("../../src/pages/api/now-playing");
+
+    const starter = call(GET, "/api/now-playing");
+    const joiners = [call(GET, "/api/now-playing"), call(GET, "/api/now-playing")];
+    await vi.waitFor(() => expect(net.calls(LISTENS)).toHaveLength(1));
+
+    net.on(PLAYING, { payload: { listens: [] } });
+    net.on(LISTENS, () => json(lbListen()));
+    starterFetches.cancel();
+
+    // nobody is left to read the starter's answer; the others get the song.
+    expect((await starter).status).toBe(502);
+    for (const res of await Promise.all(joiners)) {
+      expect(res.status).toBe(200);
+      expect(((await res.json()) as NowPlayingResponse).track?.name).toBe("Reckoner");
+    }
+    // one retry, shared by both joiners.
+    expect(net.calls(LISTENS)).toHaveLength(2);
+    expect(errors).toHaveBeenCalledWith(
+      "now-playing: Error: listenbrainz unreachable: Network connection lost.; Network connection lost."
+    );
+  });
+
   it("answers 502 when listenbrainz is down and nothing is cached", async () => {
-    quietErrors();
+    const errors = quietErrors();
     net.on(PLAYING, json({}, 503));
     net.on(LISTENS, json({}, 503));
     const { res, body } = await nowPlaying();
     expect(res.status).toBe(502);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(body).toEqual({ track: null, error: "Could not load listens" });
+    // the status codes reach the logs, not just a stack trace.
+    expect(errors).toHaveBeenCalledExactlyOnceWith(
+      "now-playing: Error: listenbrainz unreachable: listenbrainz /playing-now error 503; listenbrainz /listens?count=1 error 503"
+    );
   });
 
   it("serves the stale answer when listenbrainz goes down later", async () => {

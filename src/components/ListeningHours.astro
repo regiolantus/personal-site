@@ -15,11 +15,11 @@ const hourMarks = [
 // grid row 1 holds hour labels and column 1 weekday labels; the empty cells
 // hold the card's final size while it loads.
 ---
-<section class="heatmap" aria-label="When I listen to music" aria-busy="true" data-punchcard="/api/listening-hours">
-  <p class="hm-status">
+<section class="heatmap" aria-label="When I listen to music" aria-busy="true" data-tone="petal" data-punchcard="/api/listening-hours">
+  <h2 class="hm-status">
     <i class="fa-solid fa-headphones" aria-hidden="true"></i>
-    Listening hours
-  </p>
+    When I listen
+  </h2>
   <a class="hm-total" href={LISTENBRAINZ_PROFILE} target="_blank" rel="noopener">Loading listens…</a>
 
   <!-- the total and summary carry the same story for screen readers. -->
