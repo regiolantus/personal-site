@@ -6,14 +6,13 @@ div.lfm-chart {
   gap: 10px;
 }
 
-/* light border and dark shadow keep pale album covers from bleeding into the
-   background art. */
+/* the chart sits on paper: a thin ink edge keeps pale album covers from
+   melting into it */
 div.lfm-chart img {
   box-sizing: border-box;
   width: 100%;
   max-width: 900px;
   height: auto;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  border-radius: 6px;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+  border: 1.5px solid var(--ink-faint);
+  border-radius: 3px;
 }

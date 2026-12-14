@@ -3,8 +3,10 @@
 // src/scripts/anilist-recent.ts from anilist itself, in the browser.
 // the card removes itself when anilist fails or there is no update in the last year.
 import "../styles/anilist-recent.css";
+import Sketch from "./Sketch.astro";
 ---
-<section class="anime-card" id="anilist-recent" aria-label="My latest anime update" aria-busy="true">
+<section class="anime-card sketch" id="anilist-recent" aria-label="My latest anime update" aria-busy="true">
+  <Sketch />
   <!-- the cover sits in a case, its spine carrying the format; it tilts out on hover. -->
   <div class="ac-case">
     <span class="ac-spine" aria-hidden="true"></span>

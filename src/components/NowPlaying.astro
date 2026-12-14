@@ -1,8 +1,10 @@
 ---
 import "../styles/now-playing.css";
+import Sketch from "./Sketch.astro";
 ---
 <!-- filled by src/scripts/now-playing.ts; removed if it still cannot load after a few retries. -->
-<section class="now-playing" id="now-playing" aria-label="Last song I listened to" aria-busy="true">
+<section class="now-playing sketch" id="now-playing" aria-label="Last song I listened to" aria-busy="true">
+  <Sketch />
   <!-- the cover is a record sleeve: the disc behind it peeks out, slides further
        out on hover, and spins while I'm listening or the preview plays. -->
   <div class="np-sleeve">

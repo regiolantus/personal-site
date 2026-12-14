@@ -1,6 +1,6 @@
-// listenbrainz client (src/server/listenbrainz.ts): latest listen and listen times.
+// listenbrainz client (src/server/listenbrainz.ts): latest listen, pages of listens, listen count.
 import { beforeEach, describe, expect, it } from "vitest";
-import { fetchLatestListen, fetchListenTimes, MAX_LISTENS_PER_PAGE } from "../../src/server/listenbrainz";
+import { fetchLatestListen, fetchListenCount, fetchListens, MAX_LISTENS_PER_PAGE } from "../../src/server/listenbrainz";
 import { json, mockFetch, type FetchMock } from "../helpers/fetch";
 
 const API = "https://api.listenbrainz.org/1/user/regiolantus";
@@ -155,21 +155,24 @@ describe("fetchLatestListen", () => {
   });
 });
 
-describe("fetchListenTimes", () => {
-  it("returns listened_at values and skips listens without one", async () => {
+describe("fetchListens", () => {
+  const times = async (range: { minTs?: number; maxTs?: number }, count: number) =>
+    (await fetchListens(range, count)).listens.map((l) => l.at);
+
+  it("returns listens newest first and skips listens without a time", async () => {
     net.on(LISTENS, payload([listen({ listened_at: 30 }), listen({ listened_at: undefined }), listen({ listened_at: 10 })]));
-    expect(await fetchListenTimes({}, 3)).toEqual([30, 10]);
+    expect(await times({}, 3)).toEqual([30, 10]);
   });
 
   it("caps the page size at the api's maximum", async () => {
     net.on(LISTENS, payload([]));
-    await fetchListenTimes({}, 5000);
+    await fetchListens({}, 5000);
     expect(new URL(net.requests[0].url).searchParams.get("count")).toBe(String(MAX_LISTENS_PER_PAGE));
   });
 
   it("sends min_ts when given, ignoring max_ts", async () => {
     net.on(LISTENS, payload([]));
-    await fetchListenTimes({ minTs: 100, maxTs: 200 }, 10);
+    await fetchListens({ minTs: 100, maxTs: 200 }, 10);
     const q = new URL(net.requests[0].url).searchParams;
     expect(q.get("min_ts")).toBe("100");
     expect(q.has("max_ts")).toBe(false);
@@ -177,7 +180,7 @@ describe("fetchListenTimes", () => {
 
   it("sends max_ts without min_ts", async () => {
     net.on(LISTENS, payload([]));
-    await fetchListenTimes({ maxTs: 200 }, 10);
+    await fetchListens({ maxTs: 200 }, 10);
     const q = new URL(net.requests[0].url).searchParams;
     expect(q.get("max_ts")).toBe("200");
     expect(q.has("min_ts")).toBe(false);
@@ -185,6 +188,68 @@ describe("fetchListenTimes", () => {
 
   it("throws on an http error", async () => {
     net.on(LISTENS, json({}, 429));
-    await expect(fetchListenTimes({}, 10)).rejects.toThrow("error 429");
+    await expect(fetchListens({}, 10)).rejects.toThrow("error 429");
+  });
+
+  it("names the first artist: musicbrainz's, else the scrobbler's list, else the credit line", async () => {
+    net.on(
+      LISTENS,
+      payload([
+        listen({}, { artist_name: "A & B", mbid_mapping: { artists: [{ artist_credit_name: "A" }, { artist_credit_name: "B" }] } }),
+        listen({}, { artist_name: "C, D", additional_info: { artist_names: ["C", "D"] } }),
+        listen({}, { artist_name: "  E  " }),
+        listen({}, { artist_name: "" }),
+      ])
+    );
+    const { listens } = await fetchListens({}, 10);
+    expect(listens.map((l) => l.artist)).toEqual(["A", "C", "E", "Unknown artist"]);
+  });
+
+  it("caps long artist names", async () => {
+    net.on(LISTENS, payload([listen({}, { artist_name: "x".repeat(500) })]));
+    expect((await fetchListens({}, 1)).listens[0].artist).toHaveLength(200);
+  });
+
+  it("reads track length from duration_ms, else duration in seconds, dropping unbelievable ones", async () => {
+    net.on(
+      LISTENS,
+      payload([
+        listen({}, { additional_info: { duration_ms: 200_000 } }),
+        listen({}, { additional_info: { duration: 180 } }),
+        listen({}, { additional_info: { duration_ms: 0 } }),
+        listen({}, { additional_info: { duration_ms: 3 * 3_600_000 } }),
+        listen({}, { additional_info: { duration_ms: "200000" } }),
+        listen(),
+      ])
+    );
+    const { listens } = await fetchListens({}, 10);
+    expect(listens.map((l) => l.ms)).toEqual([200_000, 180_000, null, null, null, null]);
+  });
+
+  it("passes on the account's first listen time", async () => {
+    net.on(LISTENS, { payload: { listens: [], oldest_listen_ts: 1_544_838_152 } });
+    expect((await fetchListens({}, 1)).firstListen).toBe(1_544_838_152);
+  });
+
+  it("has no first listen time when the api leaves it out", async () => {
+    net.on(LISTENS, payload([]));
+    expect((await fetchListens({}, 1)).firstListen).toBeNull();
+  });
+});
+
+describe("fetchListenCount", () => {
+  it("returns the account's listen count", async () => {
+    net.on(`${API}/listen-count`, { payload: { count: 222_448 } });
+    expect(await fetchListenCount()).toBe(222_448);
+  });
+
+  it("throws when the count is missing", async () => {
+    net.on(`${API}/listen-count`, { payload: {} });
+    await expect(fetchListenCount()).rejects.toThrow("no count");
+  });
+
+  it("throws on an http error", async () => {
+    net.on(`${API}/listen-count`, json({}, 500));
+    await expect(fetchListenCount()).rejects.toThrow("error 500");
   });
 });

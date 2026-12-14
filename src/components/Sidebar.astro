@@ -6,7 +6,7 @@ const path = Astro.url.pathname.replace(/\/$/, "") || "/";
 ---
 <nav class="sidebar" aria-label="Site">
     {nav.map((item) => (
-        <div class="panel">
+        <div class="panel sketch-lite">
             <a href={item.url} aria-current={item.url === path ? "page" : undefined}>{item.title}</a>
         </div>
     ))}

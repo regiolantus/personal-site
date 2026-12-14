@@ -173,10 +173,9 @@ class Viewer {
   }
 
   /**
-   * Runs on the live elements (not view-transition snapshots, which drop
-   * backdrop-filter and make the frosted glass pop): the photo flies between its
-   * tile and the spread, the glass layer fades with its blur intact, and the
-   * panel slides beside or below.
+   * Runs on the live elements, not view-transition snapshots: the photo flies
+   * between its tile and the spread, the paper page fades in over the contact
+   * sheet, and the panel slides beside or below.
    */
   private animate(dir: "in" | "out", tileImg: HTMLImageElement): Animation[] {
     const photoRect = this.photo.getBoundingClientRect();

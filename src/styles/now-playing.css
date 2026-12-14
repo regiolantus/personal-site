@@ -1,51 +1,40 @@
-/* the home page's hero: the last song I listened to. its cover, blurred and
-   darkened, lights the card from behind, so the card takes on each song's color.
-   the cover is a record sleeve with the disc peeking out of it. */
+/* the home page's hero: the last song I listened to, on a drawn sheet
+   (src/styles/sketch.css). its cover, blurred, washes into the paper like
+   watercolor, so the card takes on each song's color. the cover is a record
+   sleeve with the disc peeking out of it. */
 .now-playing {
   --np-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
   container-type: inline-size;
 
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
   display: flex;
   align-items: center;
   gap: clamp(1rem, 2.5vw, 1.5rem);
   max-width: 640px;
   margin: 1.5rem 0;
   padding: clamp(0.75rem, 2vw, 1.1rem);
-  background: var(--panel-bg);
-  border-radius: 14px;
-  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
 }
 
-/* --np-cover is set by src/scripts/now-playing.ts; none until a cover loads */
+/* the ink turns petal while I'm listening or the preview plays */
+.now-playing:is([data-live], [data-playing]) {
+  --sk-ink: var(--petal-ink);
+}
+
+/* --np-cover is set by the card's script; none until a cover loads. blurred, it
+   washes the paper with the cover's colors like watercolor, fading toward
+   the edges, and multiplies in so the paper's grain stays. clipped to the
+   card so the blur never bleeds onto the scene. */
 .now-playing::before {
   content: "";
   position: absolute;
-  inset: -25%;
+  inset: 4px;
   z-index: -1;
   background: var(--np-cover, none) center / cover no-repeat;
-  filter: blur(40px) saturate(1.35) brightness(0.42);
-  opacity: 0.75;
+  filter: blur(30px) saturate(1.4) brightness(1.15);
+  opacity: 0.18;
+  mix-blend-mode: multiply;
+  clip-path: inset(0);
   pointer-events: none;
-}
-
-/* the frame: a hairline set inside the edge, like the mat around a print, in the
-   card's color. shared with the anime card and the habits panel. */
-.now-playing::after {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  border: 1px solid color-mix(in oklch, var(--petal) 32%, transparent);
-  border-radius: 10px;
-  pointer-events: none;
-  transition: border-color 0.6s var(--np-ease);
-}
-
-.now-playing:is([data-live], [data-playing])::after {
-  border-color: color-mix(in oklch, var(--petal) 60%, transparent);
 }
 
 /* sized from the card's own width: it sits in a narrow column on wide screens */
@@ -92,7 +81,7 @@
   background:
     radial-gradient(circle, transparent 0 33%, #0e0c0c 33% 36%, transparent 36% 52%, rgba(0, 0, 0, 0.45) 52% 53.5%, transparent 53.5% 97%, #0e0c0c 97%),
     repeating-radial-gradient(circle, #1b1817 0 1px, #2c2725 1px 2.5px);
-  /* a lit rim, so the black disc reads against the dark panel */
+  /* a lit rim on the grooves, so the disc reads as vinyl, not a hole */
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
   animation: np-spin 1.8s linear infinite paused;
 }
@@ -174,9 +163,10 @@
   display: grid;
   place-items: center;
   font-size: 2.25rem;
-  color: var(--petal);
+  color: var(--petal-ink);
   /* opaque: it is the sleeve, and the record hides behind it */
-  background: oklch(0.29 0.03 40);
+  background: oklch(0.92 0.03 25);
+  box-shadow: inset 0 0 0 1.5px var(--ink-faint);
 }
 
 .np-art[hidden] {
@@ -196,7 +186,7 @@
   margin: 0;
   font-size: 0.9rem;
   font-weight: 500;
-  color: var(--petal);
+  color: var(--petal-ink);
 }
 
 .np-title {
@@ -214,20 +204,20 @@
   font-size: clamp(1.2rem, 0.85rem + 2.6cqw, 1.75rem);
   line-height: 1.15;
   overflow-wrap: break-word;
-  color: #fff;
+  color: var(--ink);
   text-decoration: none;
   text-wrap: balance;
 }
 
 .np-title[href]:hover {
   text-decoration: underline;
-  text-decoration-color: var(--petal);
+  text-decoration-color: var(--petal-ink);
   text-decoration-thickness: 2px;
   text-underline-offset: 0.1em;
 }
 
 .np-title:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
   border-radius: 2px;
 }
@@ -239,7 +229,7 @@
   text-overflow: ellipsis;
   margin: 0.3rem 0 0;
   font-size: 0.95rem;
-  color: color-mix(in oklch, var(--cream) 85%, transparent);
+  color: var(--ink-soft);
 }
 
 .np-preview {
@@ -261,19 +251,19 @@
   height: 2.5rem;
   padding: 0;
   font-size: 0.9rem;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: var(--ink);
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
   border-radius: 50%;
   cursor: pointer;
 }
 
 .np-play:hover {
-  background: rgba(255, 255, 255, 0.25);
+  background: color-mix(in oklch, var(--ink) 8%, var(--paper));
 }
 
 .np-play:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -293,13 +283,13 @@
 
 .np-seek::-webkit-slider-runnable-track {
   height: 4px;
-  background: linear-gradient(to right, #fff var(--fill), rgba(255, 255, 255, 0.2) var(--fill));
+  background: linear-gradient(to right, var(--ink) var(--fill), oklch(0.31 0.035 40 / 0.14) var(--fill));
   border-radius: 2px;
 }
 
 .np-seek::-moz-range-track {
   height: 4px;
-  background: linear-gradient(to right, #fff var(--fill), rgba(255, 255, 255, 0.2) var(--fill));
+  background: linear-gradient(to right, var(--ink) var(--fill), oklch(0.31 0.035 40 / 0.14) var(--fill));
   border-radius: 2px;
 }
 
@@ -307,7 +297,7 @@
   width: 10px;
   height: 10px;
   margin-top: -3px;
-  background: #fff;
+  background: var(--ink);
   border: 0;
   border-radius: 50%;
   opacity: 0;
@@ -318,7 +308,7 @@
 .np-seek::-moz-range-thumb {
   width: 10px;
   height: 10px;
-  background: #fff;
+  background: var(--ink);
   border: 0;
   border-radius: 50%;
   opacity: 0;
@@ -343,7 +333,7 @@
 }
 
 .np-seek:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
   border-radius: 2px;
 }
@@ -360,7 +350,7 @@
   height: 1.6rem;
   padding: 0;
   font-size: 0.85rem;
-  color: #fff;
+  color: var(--ink);
   background: none;
   border: 0;
   border-radius: 4px;
@@ -373,7 +363,7 @@
 }
 
 .np-mute:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--ink);
   outline-offset: 1px;
 }
 
@@ -483,7 +473,7 @@
 .np-bars span {
   width: 3px;
   height: 100%;
-  background: var(--petal);
+  background: var(--petal-ink);
   transform-origin: bottom;
   animation: np-bounce 0.9s ease-in-out infinite alternate;
 }

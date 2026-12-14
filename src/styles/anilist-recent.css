@@ -1,45 +1,34 @@
 /* the latest anime update on the home page: a quieter sibling of the now-playing
-   hero (src/styles/now-playing.css), with a portrait cover and the amber tone.
-   its cover, blurred and darkened, lights the card from behind the same way.
+   hero (src/styles/now-playing.css), with a portrait cover and the amber tone,
+   on the same drawn sheet; its cover washes into the paper the same way.
    the cover sits in a case whose spine carries the format. */
 .anime-card {
   --ac-cover-width: clamp(64px, 11vw, 84px);
   --ac-spine: clamp(11px, 1.6vw, 14px);
   --ac-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
   display: flex;
   align-items: center;
   gap: clamp(0.9rem, 2vw, 1.25rem);
   max-width: 640px;
   margin: 0 0 1.5rem;
   padding: clamp(0.7rem, 1.6vw, 0.9rem);
-  background: var(--panel-bg);
-  border-radius: 14px;
-  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
 }
 
-/* --ac-cover is set by src/scripts/anilist-recent.ts; none until a cover loads */
+/* --ac-cover is set by the card's script; none until a cover loads. blurred, it
+   washes the paper with the cover's colors like watercolor, fading toward
+   the edges, and multiplies in so the paper's grain stays. clipped to the
+   card so the blur never bleeds onto the scene. */
 .anime-card::before {
   content: "";
   position: absolute;
-  inset: -25%;
+  inset: 4px;
   z-index: -1;
   background: var(--ac-cover, none) center / cover no-repeat;
-  filter: blur(40px) saturate(1.35) brightness(0.42);
-  opacity: 0.75;
-  pointer-events: none;
-}
-
-/* the frame: the same inset hairline as the now-playing card, in amber */
-.anime-card::after {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  border: 1px solid color-mix(in oklch, var(--amber) 32%, transparent);
-  border-radius: 10px;
+  filter: blur(30px) saturate(1.4) brightness(1.15);
+  opacity: 0.16;
+  mix-blend-mode: multiply;
+  clip-path: inset(0);
   pointer-events: none;
 }
 
@@ -112,8 +101,8 @@
   display: grid;
   place-items: center;
   font-size: 1.6rem;
-  color: var(--amber);
-  background: oklch(0.29 0.03 40);
+  color: var(--amber-ink);
+  background: oklch(0.92 0.03 55);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -141,7 +130,7 @@
   margin: 0;
   font-size: 0.9rem;
   font-weight: 500;
-  color: var(--amber);
+  color: var(--amber-ink);
 }
 
 .ac-title {
@@ -157,20 +146,20 @@
   font-weight: 700;
   font-size: 1.2rem;
   line-height: 1.2;
-  color: #fff;
+  color: var(--ink);
   text-decoration: none;
   text-wrap: balance;
 }
 
 .ac-title[href]:hover {
   text-decoration: underline;
-  text-decoration-color: var(--amber);
+  text-decoration-color: var(--amber-ink);
   text-decoration-thickness: 2px;
   text-underline-offset: 0.1em;
 }
 
 .ac-title:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
   border-radius: 2px;
 }
@@ -178,7 +167,7 @@
 .ac-details {
   margin: 0.25rem 0 0;
   font-size: 0.9rem;
-  color: color-mix(in oklch, var(--cream) 85%, transparent);
+  color: var(--ink-soft);
 }
 
 .ac-details[hidden] {

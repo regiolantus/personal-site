@@ -5,12 +5,10 @@ import type { APIRoute } from "astro";
 import { readTally, syncInBackground, WINDOW_HOURS, type Tally } from "../../server/listening-hours";
 import type { PunchcardResponse } from "../../types/punchcard";
 import { logError } from "../../server/log";
+import { HOUR_MS, localDate, localHour, TIME_ZONE } from "../../server/local-time";
 
 export const prerender = false;
 
-/** the hours are shown in the time zone of src/components/LocalTime.astro. */
-const TIME_ZONE = "America/New_York";
-const HOUR_MS = 3_600_000;
 /** how long one answer is reused, per isolate; shorter while the year is still filling in. */
 const TTL_MS = 5 * 60_000;
 const FILLING_TTL_MS = 60_000;
@@ -84,45 +82,6 @@ function empty(error?: string): PunchcardResponse {
 
 function grid(fill: () => number): number[][] {
   return Array.from({ length: 7 }, () => Array.from({ length: 24 }, fill));
-}
-
-const partsFmt = new Intl.DateTimeFormat("en-US", {
-  timeZone: TIME_ZONE,
-  year: "numeric",
-  month: "numeric",
-  day: "numeric",
-  hour: "numeric",
-  hourCycle: "h23",
-});
-
-/** hours between utc and TIME_ZONE at `ms`, e.g. -5 in winter. */
-function offsetHours(ms: number): number {
-  const p = Object.fromEntries(partsFmt.formatToParts(ms).map((x) => [x.type, Number(x.value)]));
-  return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour) - ms) / HOUR_MS);
-}
-
-/**
- * offset per utc day, null on the two days a year it changes. a day's offset
- * never changes, so the isolate keeps them: Intl is slow next to the thousands
- * of hours in a year.
- */
-const dayOffsets = new Map<number, number | null>();
-
-/** local weekday (0 = monday) and hour for an hour's utc start. */
-function localHour(ms: number): { weekday: number; hourOfDay: number } {
-  const day = Math.floor(ms / (24 * HOUR_MS));
-  let offset = dayOffsets.get(day);
-  if (offset === undefined) {
-    const first = offsetHours(day * 24 * HOUR_MS);
-    offset = first === offsetHours((day + 1) * 24 * HOUR_MS - HOUR_MS) ? first : null;
-    dayOffsets.set(day, offset);
-  }
-  const local = new Date(ms + (offset ?? offsetHours(ms)) * HOUR_MS);
-  return { weekday: (local.getUTCDay() + 6) % 7, hourOfDay: local.getUTCHours() };
-}
-
-function localDate(ms: number): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(ms);
 }
 
 /** 25th, 50th and 75th percentile of the busy hours, so levels 1–4 split them evenly. */

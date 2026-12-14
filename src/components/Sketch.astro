@@ -1,0 +1,18 @@
+---
+// the drawing behind a .sketch panel: a hatched shade, the paper sheet and an
+// ink rectangle traced twice. place it as the panel's first child; the styles
+// and the wobble filters live in src/styles/sketch.css and
+// src/layouts/Default.astro.
+interface Props {
+  /** drop the hatched shade, for panels that sit inside another drawing. */
+  shade?: boolean;
+}
+
+const { shade = true } = Astro.props;
+---
+<span class="sk" aria-hidden="true">
+  {shade && <span class="sk-shade"></span>}
+  <span class="sk-fill"></span>
+  <span class="sk-ink"></span>
+  <span class="sk-ink sk-again"></span>
+</span>

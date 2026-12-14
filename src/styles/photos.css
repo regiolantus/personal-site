@@ -1,4 +1,4 @@
-/* photos page: collapsible trips, photo grid, and the photo viewer with its caption panel. */
+/* photos page: collapsible trips, each a drawn sheet of photos (src/styles/sketch.css), and the photo viewer that opens on that sheet as a journal spread. */
 
 body {
     padding-bottom: 30px;
@@ -72,21 +72,24 @@ body {
     min-height: 0;
     /* clip, not hidden: hidden would make this a scroll container and break the sticky viewer */
     overflow: clip;
+    /* flow-root holds the sheet's top margin inside, the room its overshooting
+       ink lines need above it */
+    display: flow-root;
 }
 
 /* --- grid ------------------------------------------------------------------- */
 
+/* a contact sheet: the photos laid out on paper with a margin round them */
 .gallery {
-    position: relative;
     max-width: 900px;
-    margin: 0 auto 1.5rem;
-    border-radius: 50px;
-    overflow: clip;
+    margin: 10px auto 1.75rem;
+    padding: 12px;
 }
 
 .gallery-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -98,14 +101,14 @@ body {
     width: 100%;
     padding: 0;
     overflow: hidden;
-    /* opaque placeholder while the full-size photo loads: warm bark, lit by a soft
-       petal glow, so it reads as part of the scene rather than a gray hole, and keeps
-       the sharp page background from showing through the open viewer's blur */
+    /* placeholder while the full-size photo loads: the paper, shaded a touch
+       and lit by a soft petal glow, so it reads as an empty print, not a hole */
     background:
-        radial-gradient(120% 90% at 30% 20%, color-mix(in oklch, var(--petal) 16%, transparent), transparent 70%),
-        oklch(0.25 0.025 45);
+        radial-gradient(120% 90% at 30% 20%, color-mix(in oklch, var(--petal) 14%, transparent), transparent 70%),
+        oklch(0.92 0.015 80);
     border: 0;
-    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--cream) 10%, transparent);
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px var(--ink-faint);
     cursor: zoom-in;
 }
 
@@ -167,19 +170,18 @@ body {
     max-height: none;
     margin: 0;
     padding: 0;
-    color: inherit;
+    color: var(--ink);
     background: none;
     border: 0;
 }
 
-/* frosted glass over the grid, the same material as the site's sidebar and panels.
-   on its own layer so opening and closing can fade it with the blur still live. */
+/* a clean page laid over the contact sheet, inside its ink line. on its own
+   layer so opening and closing can fade it. */
 .viewer::before {
     content: "";
     position: absolute;
-    inset: 0;
-    background: rgba(8, 8, 12, 0.4);
-    backdrop-filter: blur(22px) saturate(1.1);
+    inset: 3px;
+    background: var(--paper);
 }
 
 /* the spread stays in view while a gallery taller than the window scrolls past */
@@ -216,8 +218,8 @@ body {
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;
-    border-radius: 12px;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    border-radius: 3px;
+    box-shadow: 0 10px 24px -10px oklch(0.31 0.035 40 / 0.55);
     cursor: zoom-out;
 }
 
@@ -226,10 +228,9 @@ body {
     min-height: 0;
     overflow-y: auto;
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
-    background: var(--frost);
-    border-left: 1px solid rgba(255, 255, 255, 0.18);
-    backdrop-filter: blur(14px);
+    scrollbar-color: var(--ink-faint) transparent;
+    /* the spread's fold */
+    border-left: 1.5px solid var(--ink-faint);
 }
 
 .viewer-panel[hidden] {
@@ -252,7 +253,7 @@ body {
     font-size: 1.75rem;
     line-height: 1.15;
     text-wrap: balance;
-    text-shadow: var(--text-shadow-soft);
+    text-shadow: none;
 }
 
 .viewer-story p {
@@ -283,8 +284,8 @@ body {
     flex: 1;
     min-height: 220px;
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 14px;
+    border: 1.5px solid var(--ink-faint);
+    border-radius: 7px 4px 8px 5px / 5px 8px 4px 7px;
 }
 
 .viewer-place figcaption[hidden] {
@@ -297,6 +298,7 @@ body {
     gap: 0.5em;
     margin-top: 10px;
     font-size: 0.95rem;
+    color: var(--ink-soft);
 }
 
 .viewer-close {
@@ -310,20 +312,19 @@ body {
     height: 44px;
     padding: 0;
     font-size: 1.1rem;
-    color: #fff;
-    background: rgba(0, 0, 0, 0.45);
-    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: var(--ink);
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
     border-radius: 50%;
-    backdrop-filter: blur(8px);
     cursor: pointer;
 }
 
 .viewer-close:hover {
-    background: rgba(0, 0, 0, 0.65);
+    background: color-mix(in oklch, var(--ink) 8%, var(--paper));
 }
 
 .viewer-close:focus-visible {
-    outline: 2px solid #fff;
+    outline: 2px solid var(--ink);
     outline-offset: 2px;
 }
 
@@ -331,37 +332,37 @@ body {
 
 .viewer-map.leaflet-container {
     font: inherit;
-    background: #1d1f22;
+    background: var(--paper);
 }
 
-/* openstreetmap's light tiles, turned into a dim night map that sits with the site */
+/* openstreetmap's light tiles, softened and warmed a little toward the paper */
 .viewer-map .leaflet-tile-pane {
-    filter: invert(1) hue-rotate(195deg) brightness(0.85) contrast(0.9) saturate(0.3);
+    filter: saturate(0.65) sepia(0.12);
 }
 
 .viewer-map .leaflet-bar {
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 1.5px solid var(--ink-faint);
     box-shadow: none;
 }
 
 .viewer-map .leaflet-bar a {
-    color: #fff;
-    background: rgba(20, 20, 24, 0.85);
-    border-bottom-color: rgba(255, 255, 255, 0.2);
+    color: var(--ink);
+    background: var(--paper);
+    border-bottom-color: var(--ink-faint);
 }
 
 .viewer-map .leaflet-bar a:hover {
-    background: rgba(45, 45, 52, 0.95);
+    background: color-mix(in oklch, var(--ink) 8%, var(--paper));
 }
 
 .viewer-map .leaflet-control-attribution {
     font-size: 10px;
-    color: rgba(255, 255, 255, 0.8);
-    background: rgba(0, 0, 0, 0.6);
+    color: var(--ink-soft);
+    background: color-mix(in oklch, var(--paper) 85%, transparent);
 }
 
 .viewer-map .leaflet-control-attribution a {
-    color: #fff;
+    color: var(--ink);
 }
 
 .photo-pin {
@@ -381,11 +382,12 @@ html:has(.viewer:modal) {
 
 @media (max-width: 700px) {
     .gallery {
-        border-radius: 20px;
+        padding: 8px;
     }
 
     .gallery-grid {
         grid-template-columns: repeat(2, 1fr);
+        gap: 5px;
     }
 
     .viewer {
@@ -395,8 +397,7 @@ html:has(.viewer:modal) {
     }
 
     .viewer::before {
-        background: rgba(8, 8, 12, 0.45);
-        backdrop-filter: blur(24px) saturate(1.1);
+        inset: 0;
     }
 
     .viewer::backdrop {
@@ -423,9 +424,8 @@ html:has(.viewer:modal) {
 
     .viewer-panel {
         max-height: 52dvh;
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        border-bottom: 0;
-        border-radius: 20px 20px 0 0;
+        border: 0;
+        border-top: 1.5px solid var(--ink-faint);
     }
 
     .viewer-panel-inner {
