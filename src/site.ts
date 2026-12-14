@@ -5,7 +5,8 @@ export const siteDescription =
 
 /** link preview image, 1200x630. source and rebuild steps: scripts/og-image.html. */
 export const siteImage = {
-  path: "/assets/images/og.jpg",
+  // discord caches preview images by url: bump ?v whenever og.jpg changes
+  path: "/assets/images/og.jpg?v=2",
   width: 1200,
   height: 630,
   alt: "regiolantus, my corner of the internet: a paper note over an illustrated tree, sky and stone steps",
