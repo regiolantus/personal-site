@@ -1,7 +1,7 @@
 export const siteTitle = "regiolantus";
 /** shown under the title in search results and link previews (discord, slack...). */
 export const siteDescription =
-  "The personal website of Regiolantus (Regi): who I am, photos from my travels, and live stats on the music, anime, code and languages I've been into lately.";
+  "This is Regi's personal site, where I share what I've been up to recently.";
 
 /** link preview image, 1200x630. source and rebuild steps: scripts/og-image.html. */
 export const siteImage = {
