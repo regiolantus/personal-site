@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<!-- source for public/assets/images/og.jpg, the 1200x630 link preview image
+     (discord, slack, imessage...). rebuild it after editing, from the repo root:
+
+     chrome --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 \
+       --window-size=1200,630 --screenshot=og.png \
+       "file://$PWD/scripts/og-image.html"
+     python -c "from PIL import Image; Image.open('og.png').convert('RGB').save('public/assets/images/og.jpg', quality=88)" && rm og.png
+
+     draws one sheet the way src/styles/sketch.css does: paper, an ink box whose
+     lines overshoot the corners, a fainter second pass, all wobbled. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  @font-face {
+    font-family: "Gaegu";
+    font-weight: 400;
+    src: url("../public/assets/fonts/gaegu-400-latin.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "Gaegu";
+    font-weight: 700;
+    src: url("../public/assets/fonts/gaegu-700-latin.woff2") format("woff2");
+  }
+
+  :root {
+    --paper: oklch(0.975 0.012 85);
+    --ink: oklch(0.31 0.035 40);
+    --ink-soft: color-mix(in oklch, var(--ink) 78%, transparent);
+    --petal-ink: oklch(0.53 0.15 22);
+    --leaf-ink: oklch(0.50 0.10 160);
+    --over: 9px;
+  }
+
+  html, body {
+    margin: 0;
+    width: 1200px;
+    height: 630px;
+    overflow: hidden;
+  }
+
+  body {
+    background: url("../public/assets/images/background.png") center 30% / cover;
+    font-family: "Gaegu", system-ui, sans-serif;
+    color: var(--ink);
+  }
+
+  .sheet {
+    position: absolute;
+    top: 70px;
+    right: 70px;
+    width: 500px;
+    padding: 34px 42px 30px;
+    isolation: isolate;
+  }
+
+  .sheet > i {
+    position: absolute;
+    pointer-events: none;
+  }
+
+  /* pencil shade dropped below, like the site's panels */
+  .shade {
+    inset: 14px -12px -14px 12px;
+    background: repeating-linear-gradient(-45deg, var(--ink-soft) 0 1.5px, transparent 1.5px 7px);
+    opacity: 0.35;
+    filter: url(#wobble);
+    z-index: -3;
+  }
+
+  .fill {
+    inset: 3px;
+    background: var(--paper);
+    filter: url(#wobble);
+    z-index: -2;
+  }
+
+  .ink {
+    --line: 3px;
+    inset: calc(var(--over) * -1);
+    background:
+      linear-gradient(var(--ink) 0 0) 0 var(--over) / 100% var(--line),
+      linear-gradient(var(--ink) 0 0) 0 calc(100% - var(--over)) / 100% var(--line),
+      linear-gradient(var(--ink) 0 0) var(--over) 0 / var(--line) 100%,
+      linear-gradient(var(--ink) 0 0) calc(100% - var(--over)) 0 / var(--line) 100%;
+    background-repeat: no-repeat;
+    filter: url(#wobble);
+    z-index: -1;
+  }
+
+  .ink.again {
+    --line: 2px;
+    inset: calc(var(--over) * -1 - 3px) calc(var(--over) * -1 + 2px) calc(var(--over) * -1 + 3px) calc(var(--over) * -1 - 4px);
+    opacity: 0.55;
+    filter: url(#wobble-2);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 92px;
+    font-weight: 700;
+    line-height: 0.95;
+    letter-spacing: -0.01em;
+  }
+
+  .tag {
+    margin: 14px 0 0;
+    font-size: 40px;
+    line-height: 1.1;
+    color: var(--petal-ink);
+  }
+
+  .what {
+    margin: 18px 0 0;
+    font-size: 30px;
+    line-height: 1.15;
+    color: var(--leaf-ink);
+  }
+</style>
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <filter id="wobble" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.009" numOctaves="1" seed="3"/><feDisplacementMap in="SourceGraphic" scale="7" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="0.5"/></filter>
+    <filter id="wobble-2" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="1" seed="11"/><feDisplacementMap in="SourceGraphic" scale="8" xChannelSelector="G" yChannelSelector="R"/><feGaussianBlur stdDeviation="0.5"/></filter>
+  </svg>
+
+  <div class="sheet">
+    <i class="shade"></i><i class="fill"></i><i class="ink"></i><i class="ink again"></i>
+    <h1>regiolantus</h1>
+    <p class="tag">my corner of the internet</p>
+    <p class="what">about me · travel photos<br>music, anime and study stats</p>
+  </div>
+</body>
+</html>
