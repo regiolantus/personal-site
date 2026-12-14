@@ -8,7 +8,7 @@ import { POST as postComment } from "../../src/pages/api/comments";
 import { fetchListUpdates } from "../../src/server/anilist";
 import { findTrack, getTrack } from "../../src/server/deezer";
 import { fetchContributions } from "../../src/server/github";
-import { fetchLatestListen, fetchListenTimes } from "../../src/server/listenbrainz";
+import { fetchLatestListen, fetchListenCount, fetchListens } from "../../src/server/listenbrainz";
 import { call, freshEnv } from "../helpers/api";
 import { env, settleWaitUntil } from "../helpers/cloudflare-workers";
 
@@ -56,17 +56,32 @@ describe("listenbrainz", () => {
     if (listen.coverArt) expect(listen.coverArt).toMatch(/^https:\/\/coverartarchive\.org\/release\//);
   });
 
-  it("pages listen times newest first, honouring max_ts and min_ts", async () => {
-    const latest = await fetchListenTimes({}, 25);
+  it("pages listens newest first, honouring max_ts and min_ts", async () => {
+    const times = async (range: { minTs?: number; maxTs?: number }, count: number) =>
+      (await fetchListens(range, count)).listens.map((l) => l.at);
+    const latest = await times({}, 25);
     expect(latest.every((t) => Number.isInteger(t) && t > 1_000_000_000)).toBe(true);
     expect(latest).toEqual([...latest].sort((a, b) => b - a));
     if (latest.length < 3) return;
 
-    const older = await fetchListenTimes({ maxTs: latest[1] }, 5);
+    const older = await times({ maxTs: latest[1] }, 5);
     expect(older.every((t) => t < latest[1])).toBe(true);
 
-    const newer = await fetchListenTimes({ minTs: latest.at(-1)! }, 5);
+    const newer = await times({ minTs: latest.at(-1)! }, 5);
     expect(newer.every((t) => t > latest.at(-1)!)).toBe(true);
+  });
+
+  it("names an artist on every listen, a believable length on most, and the first listen", async () => {
+    const page = await fetchListens({}, 50);
+    expect(page.firstListen).toBeGreaterThan(1_000_000_000);
+    expect(page.listens.every((l) => l.artist.length > 0)).toBe(true);
+    if (page.listens.length >= 10) {
+      expect(page.listens.filter((l) => l.ms !== null).length).toBeGreaterThan(page.listens.length / 2);
+    }
+  });
+
+  it("counts every listen", async () => {
+    expect(await fetchListenCount()).toBeGreaterThan(0);
   });
 });
 

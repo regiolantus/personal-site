@@ -1,21 +1,22 @@
-/* display face for headings and headline numbers only; body text stays system ui.
-   a rounded japanese gothic, to sit with the illustration. latin subsets only. */
+/* gaegu, a soft rounded handwriting, for every word on the site, to sit with
+   the illustration. latin subset only; anything else (kana, hangul, accented
+   latin) falls back to system ui, kept the same size by font-size-adjust. */
 @font-face {
-    font-family: "Zen Maru Gothic";
+    font-family: "Gaegu";
     font-style: normal;
-    font-weight: 700;
+    font-weight: 400;
     font-display: swap;
-    src: url("/assets/fonts/zen-maru-gothic-700-latin.woff2") format("woff2");
+    src: url("/assets/fonts/gaegu-400-latin.woff2") format("woff2");
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
-    font-family: "Zen Maru Gothic";
+    font-family: "Gaegu";
     font-style: normal;
     font-weight: 700;
     font-display: swap;
-    src: url("/assets/fonts/zen-maru-gothic-700-latin-ext.woff2") format("woff2");
-    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    src: url("/assets/fonts/gaegu-700-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 :root {
@@ -23,7 +24,8 @@
     /* soft dark halo that lifts body-size text off the busy background
        without dimming the background itself */
     --text-shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.55), 0 2px 12px rgba(0, 0, 0, 0.4);
-    --font-display: "Zen Maru Gothic", system-ui, sans-serif;
+    --font-display: "Gaegu", system-ui, sans-serif;
+    --font-body: "Gaegu", system-ui, sans-serif;
 
     /* colors taken from the background illustration (public/assets/images/background.png) */
     --petal: oklch(0.78 0.13 25);   /* cherry petals, #ff928c */
@@ -31,14 +33,21 @@
     --sky: oklch(0.88 0.07 215);    /* sky, #a7e4f5 */
     --cream: oklch(0.94 0.05 90);   /* sunlit path, #f9ebc8 */
     --amber: oklch(0.71 0.12 50);   /* sunlit wood, #dc8c5d */
-    /* panels: the tree bark (#926a56) taken very dark, so widgets read as part
-       of the scene rather than neutral gray boxes */
-    --panel-bg: oklch(0.22 0.025 45 / 0.62);
-    --panel-line: oklch(0.94 0.05 90 / 0.2);
-    /* near-opaque bark for things floating over content: tooltips, popovers */
+    /* panels are drawn, not glass: a sheet of paper outlined in ink, like the
+       illustration's own line work (src/styles/sketch.css draws them) */
+    --paper: oklch(0.975 0.012 85);
+    --ink: oklch(0.31 0.035 40);          /* the bark (#926a56), taken to ink */
+    /* secondary text on paper: ink thinned toward the paper, never gray */
+    --ink-soft: color-mix(in oklch, var(--ink) 78%, transparent);
+    --ink-faint: color-mix(in oklch, var(--ink) 45%, transparent);
+    /* the scene's accents, deep enough to read as text on paper (5:1 and up) */
+    --petal-ink: oklch(0.53 0.15 22);
+    --leaf-ink: oklch(0.50 0.10 160);
+    --sky-ink: oklch(0.50 0.09 230);
+    --amber-ink: oklch(0.53 0.13 50);
+    /* things floating over content: tooltips, popovers. ink, so they read on paper */
     --panel-popover: oklch(0.2 0.02 45 / 0.95);
-    /* white frost over the scene, behind a backdrop blur: the sidebar, the photo viewer panel */
-    --frost: rgba(255, 255, 255, 0.12);
+    --panel-line: oklch(0.94 0.05 90 / 0.2);
 }
 
 .container {
@@ -73,7 +82,23 @@ body {
   background-repeat: no-repeat;
   background-blend-mode: overlay;
   color: #fff;
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-body);
+  /* gaegu's lowercase is short (x-height 0.37em against system ui's 0.5em), so
+     every size is scaled back to system ui's x-height: text reads at the size
+     it was set for, about 1.35x the face's nominal size. inherited, so it holds
+     for every rem and em size on the site, and for any fallback face. */
+  font-size-adjust: ex-height 0.5;
+  /* and a step up from 16px: the hand's strokes are thin, so running text
+     and the nav need more size than a sans would to read as easily */
+  font-size: 1.125rem;
+}
+
+/* form controls don't inherit type by default */
+button,
+input,
+textarea,
+select {
+  font: inherit;
 }
 
 @media (max-width: 700px) {

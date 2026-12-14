@@ -9,6 +9,7 @@ import type { TestD1Database } from "../helpers/d1";
 import { json, mockFetch, type FetchMock } from "../helpers/fetch";
 
 const LISTENS = "https://api.listenbrainz.org/1/user/regiolantus/listens";
+const COUNT = "https://api.listenbrainz.org/1/user/regiolantus/listen-count";
 const NOW = Date.parse("2026-06-15T18:00:00Z");
 const HOUR_S = 3600;
 const DAY_S = 86_400;
@@ -26,28 +27,47 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
+interface FakeListen {
+  at: number;
+  artist?: string;
+  ms?: number;
+}
+
 /**
- * a fake listenbrainz /listens over `times`, honouring count, min_ts and max_ts
+ * a fake listenbrainz /listens over `listens`, honouring count, min_ts and max_ts
  * like the real api: newest first; with min_ts, the oldest `count` after it.
+ * /listen-count answers with how many there are. returns the times, newest first.
  */
-function serveListens(times: number[]) {
-  const all = [...times].sort((a, b) => b - a);
+function serveListens(listens: (number | FakeListen)[], { firstListen = 1_500_000_000 } = {}) {
+  const all = listens.map((l) => (typeof l === "number" ? { at: l } : l)).sort((a, b) => b.at - a.at);
   net.on(LISTENS, (req) => {
     const q = new URL(req.url).searchParams;
     const count = Number(q.get("count"));
-    let page: number[];
-    if (q.has("min_ts")) page = all.filter((t) => t > Number(q.get("min_ts"))).slice(-count);
-    else if (q.has("max_ts")) page = all.filter((t) => t < Number(q.get("max_ts"))).slice(0, count);
+    let page: FakeListen[];
+    if (q.has("min_ts")) page = all.filter((l) => l.at > Number(q.get("min_ts"))).slice(-count);
+    else if (q.has("max_ts")) page = all.filter((l) => l.at < Number(q.get("max_ts"))).slice(0, count);
     else page = all.slice(0, count);
     return json({
       payload: {
         count: page.length,
-        listens: page.map((t) => ({ listened_at: t, track_metadata: { artist_name: "a", track_name: "t" } })),
+        oldest_listen_ts: all.length ? firstListen : undefined,
+        listens: page.map((l) => ({
+          listened_at: l.at,
+          track_metadata: {
+            artist_name: l.artist ?? "a",
+            track_name: "t",
+            ...(l.ms ? { additional_info: { duration_ms: l.ms } } : {}),
+          },
+        })),
       },
     });
   });
-  return all;
+  net.on(COUNT, json({ payload: { count: all.length } }));
+  return all.map((l) => l.at);
 }
+
+/** the calls to /listens so far. */
+const listenCalls = () => net.calls(LISTENS);
 
 /** runs one background sync the way a visit triggers it. */
 async function syncOnce() {
@@ -61,9 +81,23 @@ function tally(): Map<number, number> {
 }
 
 function syncState() {
-  return db.rows<{ newest: number | null; oldest: number | null; done: number; synced_at: number }>(
-    "SELECT newest, oldest, done, synced_at FROM listen_sync"
-  )[0];
+  return db.rows<{
+    newest: number | null;
+    oldest: number | null;
+    done: number;
+    synced_at: number;
+    first_listen: number | null;
+    all_time: number | null;
+  }>("SELECT newest, oldest, done, synced_at, first_listen, all_time FROM listen_sync")[0];
+}
+
+/** the artist tally as "day artist" -> [listens, ms, timed]. */
+function artistTally(): Map<string, [number, number, number]> {
+  return new Map(
+    db
+      .rows<{ day: number; artist: string; listens: number; ms: number; timed: number }>("SELECT * FROM listen_artist_days")
+      .map((r) => [`${r.day} ${r.artist}`, [r.listens, r.ms, r.timed]])
+  );
 }
 
 function expectedTally(times: number[]): Map<number, number> {
@@ -80,15 +114,15 @@ function spread(n: number, days: number): number[] {
 describe("readTally", () => {
   it("is empty before the first sync", async () => {
     const { readTally } = await import("../../src/server/listening-hours");
-    expect(await readTally()).toEqual({ hours: [], oldest: null, done: false });
+    expect(await readTally()).toEqual({ hours: [], oldest: null, done: false, firstListen: null, allTime: null });
   });
 
   it("returns hours inside the window with the sync state", async () => {
     const hourNow = Math.floor(nowS / HOUR_S);
     db.sqlite.exec(`INSERT INTO listen_hours VALUES (${hourNow}, 3), (${hourNow - 365 * 24 - 5}, 9)`);
-    db.sqlite.exec(`UPDATE listen_sync SET newest = ${nowS}, oldest = 100, done = 1`);
+    db.sqlite.exec(`UPDATE listen_sync SET newest = ${nowS}, oldest = 100, done = 1, first_listen = 50, all_time = 9000`);
     const { readTally } = await import("../../src/server/listening-hours");
-    expect(await readTally()).toEqual({ hours: [[hourNow, 3]], oldest: 100, done: true });
+    expect(await readTally()).toEqual({ hours: [[hourNow, 3]], oldest: 100, done: true, firstListen: 50, allTime: 9000 });
   });
 });
 
@@ -98,7 +132,7 @@ describe("background sync", () => {
     await syncOnce();
     expect(tally()).toEqual(expectedTally(times));
     expect(syncState()).toMatchObject({ newest: times[0], oldest: times.at(-1), done: 1, synced_at: NOW });
-    expect(new URL(net.requests[0].url).searchParams.get("count")).toBe("250");
+    expect(new URL(listenCalls()[0].url).searchParams.get("count")).toBe("250");
   });
 
   it("stores nothing for an account with no listens", async () => {
@@ -111,7 +145,7 @@ describe("background sync", () => {
   it("makes at most 4 api calls per sync", async () => {
     serveListens(spread(5000, 300));
     await syncOnce();
-    expect(net.requests).toHaveLength(4);
+    expect(listenCalls()).toHaveLength(4);
   });
 
   it("waits a minute between syncs while backfilling", async () => {
@@ -119,10 +153,10 @@ describe("background sync", () => {
     await syncOnce();
     vi.setSystemTime(NOW + 59_000);
     await syncOnce();
-    expect(net.requests).toHaveLength(4);
+    expect(listenCalls()).toHaveLength(4);
     vi.setSystemTime(NOW + 61_000);
     await syncOnce();
-    expect(net.requests).toHaveLength(8);
+    expect(listenCalls()).toHaveLength(8);
   });
 
   it("waits 15 minutes between syncs once the year is counted", async () => {
@@ -131,10 +165,10 @@ describe("background sync", () => {
     expect(syncState().done).toBe(1);
     vi.setSystemTime(NOW + 14 * 60_000);
     await syncOnce();
-    expect(net.requests).toHaveLength(1);
+    expect(listenCalls()).toHaveLength(1);
     vi.setSystemTime(NOW + 16 * 60_000);
     await syncOnce();
-    expect(net.requests).toHaveLength(2);
+    expect(listenCalls()).toHaveLength(2);
   });
 
   it("counts every listen exactly once across many syncs, new listens included", async () => {
@@ -165,9 +199,11 @@ describe("background sync", () => {
     serveListens(spread(5000, 300));
     await syncOnce();
     vi.setSystemTime(NOW + 61_000);
-    net.requests.length = 0;
+    const before = listenCalls().length;
     await syncOnce();
-    const params = net.requests.map((r) => new URL(r.url).searchParams);
+    const params = listenCalls()
+      .slice(before)
+      .map((r) => new URL(r.url).searchParams);
     expect(params[0].has("min_ts")).toBe(true);
     expect(params.slice(1).every((p) => p.has("max_ts"))).toBe(true);
   });
@@ -185,7 +221,7 @@ describe("background sync", () => {
     expect(syncState().done).toBe(1);
     expect(syncState().oldest).toBeLessThanOrEqual(nowS - WINDOW_S);
     // it stopped within one page of the window's start rather than reading back two years.
-    expect(net.requests.length).toBeLessThanOrEqual(Math.ceil(1460 / 250) + 2);
+    expect(listenCalls().length).toBeLessThanOrEqual(Math.ceil(1460 / 250) + 2);
   });
 
   it("adds to hours already counted", async () => {
@@ -216,7 +252,7 @@ describe("background sync", () => {
     syncInBackground();
     syncInBackground();
     await settleWaitUntil();
-    expect(net.requests).toHaveLength(1);
+    expect(listenCalls()).toHaveLength(1);
   });
 
   it("lets only one of two isolates claim a due sync", async () => {
@@ -228,7 +264,7 @@ describe("background sync", () => {
     a.syncInBackground();
     b.syncInBackground();
     await settleWaitUntil();
-    expect(net.requests).toHaveLength(1);
+    expect(listenCalls()).toHaveLength(1);
   });
 
   it("logs a failed sync and keeps what was stored", async () => {
@@ -249,6 +285,100 @@ describe("background sync", () => {
     db.failOn(/INSERT INTO listen_hours/);
     await syncOnce();
     expect(syncState()).toMatchObject({ newest: null, oldest: null, done: 0 });
+  });
+});
+
+describe("artist tally", () => {
+  it("counts listens and known track lengths per utc day and artist", async () => {
+    const today = Math.floor(nowS / DAY_S);
+    serveListens([
+      { at: today * DAY_S + 100, artist: "A", ms: 200_000 },
+      { at: today * DAY_S + 200, artist: "A", ms: 100_000 },
+      { at: today * DAY_S + 300, artist: "A" },
+      { at: today * DAY_S + 400, artist: "B", ms: 60_000 },
+      { at: (today - 1) * DAY_S + 100, artist: "A", ms: 1_000 },
+    ]);
+    await syncOnce();
+    expect(artistTally()).toEqual(
+      new Map([
+        [`${today} A`, [3, 300_000, 2]],
+        [`${today} B`, [1, 60_000, 1]],
+        [`${today - 1} A`, [1, 1_000, 1]],
+      ])
+    );
+  });
+
+  it("adds to an artist's day across syncs", async () => {
+    const at = nowS - 3600;
+    serveListens([{ at, artist: "A", ms: 1000 }]);
+    await syncOnce();
+    vi.setSystemTime(NOW + 16 * 60_000);
+    serveListens([
+      { at, artist: "A", ms: 1000 },
+      { at: at + 10, artist: "A", ms: 2000 },
+    ]);
+    await syncOnce();
+    expect(artistTally().get(`${Math.floor(at / DAY_S)} A`)).toEqual([2, 3000, 2]);
+  });
+
+  it("matches the hour tally once the year is counted", async () => {
+    const times = spread(2000, 300);
+    serveListens(times.map((at, i) => ({ at, artist: `artist ${i % 7}` })));
+    let clock = NOW;
+    for (let i = 0; i < 10 && syncState().done !== 1; i++) {
+      await syncOnce();
+      clock += 61_000;
+      vi.setSystemTime(clock);
+    }
+    const listens = [...artistTally().values()].reduce((n, [l]) => n + l, 0);
+    expect(listens).toBe(2000);
+  });
+
+  it("prunes days more than a day older than the window", async () => {
+    const today = Math.floor(nowS / DAY_S);
+    db.sqlite.exec(
+      `INSERT INTO listen_artist_days VALUES (${today - 367}, 'old', 1, 0, 0), (${today - 366}, 'edge', 1, 0, 0)`
+    );
+    serveListens([nowS - 100]);
+    await syncOnce();
+    expect(artistTally().has(`${today - 367} old`)).toBe(false);
+    expect(artistTally().has(`${today - 366} edge`)).toBe(true);
+  });
+
+  it("does not count a page's artists when storing it fails", async () => {
+    quietErrors();
+    serveListens(spread(10, 1));
+    db.failOn(/INSERT INTO listen_artist_days/);
+    await syncOnce();
+    expect(tally().size).toBe(0);
+    expect(syncState()).toMatchObject({ newest: null, oldest: null, done: 0 });
+  });
+});
+
+describe("all-time numbers", () => {
+  it("stores the first listen ever and the listen count", async () => {
+    serveListens(spread(10, 1), { firstListen: 1_544_838_152 });
+    await syncOnce();
+    expect(syncState()).toMatchObject({ first_listen: 1_544_838_152, all_time: 10 });
+    expect(net.calls(COUNT)).toHaveLength(1);
+  });
+
+  it("asks for the count once per sync, even with nothing new", async () => {
+    serveListens(spread(10, 1));
+    await syncOnce();
+    vi.setSystemTime(NOW + 16 * 60_000);
+    await syncOnce();
+    expect(net.calls(COUNT)).toHaveLength(2);
+  });
+
+  it("logs a failed count and keeps the year's tally", async () => {
+    const errors = quietErrors();
+    const times = serveListens(spread(10, 1));
+    net.on(COUNT, json({}, 503));
+    await syncOnce();
+    expect(errors).toHaveBeenCalled();
+    expect(tally()).toEqual(expectedTally(times));
+    expect(syncState().all_time).toBeNull();
   });
 });
 
@@ -286,7 +416,7 @@ describe("GET /api/listening-hours", () => {
   it("starts a background sync when visited", async () => {
     serveListens(spread(10, 1));
     await get();
-    expect(net.requests).toHaveLength(1);
+    expect(listenCalls()).toHaveLength(1);
     expect(tally().size).toBeGreaterThan(0);
   });
 

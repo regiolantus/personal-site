@@ -2,6 +2,7 @@
 import Default from "../layouts/Default.astro";
 import { imageBase, trips, tripSlug } from "../data/trips";
 import "../styles/photos.css";
+import Sketch from "../components/Sketch.astro";
 ---
 <Default title="Photos">
 {trips.map((trip, t) => (
@@ -14,7 +15,8 @@ import "../styles/photos.css";
         </h1>
         <div class="trip-body" id={`trip-${t}`}>
             <div class="trip-body-inner">
-                <div class="gallery">
+                <div class="gallery sketch">
+                    <Sketch />
                     <ul class="gallery-grid">
                         {trip.photos.map((photo, i) => (
                             <li>

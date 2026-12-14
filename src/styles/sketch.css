@@ -1,0 +1,205 @@
+/* panels drawn in ink on paper, the way the background illustration is drawn:
+   an opaque sheet, an ink rectangle whose lines run past the corners, traced
+   twice, and a pencil-hatched shade dropped below it. every line gets its hand
+   wobble from the svg filters in src/layouts/Default.astro (#sk-wobble,
+   #sk-wobble-2), applied to the drawing layers only, so text and data stay crisp.
+
+   two ways to draw a panel:
+   - .sketch plus <Sketch /> (src/components/Sketch.astro) as its first child:
+     the full drawing (shade, sheet, two ink passes). for the major panels.
+   - .sketch-lite: the sheet and one ink pass, from the element's own ::before
+     and ::after, no markup. for small repeated things: nav tiles, comments,
+     buttons. the element gives up its ::before and ::after for it.
+
+   tuning, per panel:
+   --sk-ink   line color (default ink; a tone ink for state, e.g. live)
+   --sk-line  line weight (2px)
+   --sk-over  how far each line runs past the corners (6px)
+   --sk-drop  how far the shade drops below (10px) */
+
+.sketch,
+.sketch-lite {
+  --sk-ink: var(--ink);
+  --sk-line: 2px;
+  --sk-over: 6px;
+  --sk-drop: 10px;
+
+  position: relative;
+  isolation: isolate;
+  color: var(--ink);
+  text-shadow: none;
+}
+
+.sketch :is(h1, h2, h3),
+.sketch-lite :is(h1, h2, h3) {
+  text-shadow: none;
+}
+
+/* --- the full drawing (<Sketch />) ------------------------------------------ */
+
+.sk {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+}
+
+.sk > span {
+  position: absolute;
+}
+
+/* tucked inside the ink, so the paper never shows past a wobbling line */
+.sk-fill {
+  inset: 2px;
+  background: var(--paper);
+  filter: url(#sk-wobble);
+}
+
+/* the ink rectangle, drawn as four lines on one layer: the box reaches
+   --sk-over past the panel on every side and each line runs its full length,
+   so every corner overshoots. the second pass is thinner, fainter, and shifted. */
+.sk-ink,
+.sketch-lite::after {
+  inset: calc(var(--sk-over) * -1);
+  background:
+    linear-gradient(var(--sk-ink) 0 0) 0 var(--sk-over) / 100% var(--sk-line),
+    linear-gradient(var(--sk-ink) 0 0) 0 calc(100% - var(--sk-over)) / 100% var(--sk-line),
+    linear-gradient(var(--sk-ink) 0 0) var(--sk-over) 0 / var(--sk-line) 100%,
+    linear-gradient(var(--sk-ink) 0 0) calc(100% - var(--sk-over)) 0 / var(--sk-line) 100%;
+  background-repeat: no-repeat;
+  filter: url(#sk-wobble);
+}
+
+.sk-ink.sk-again {
+  --sk-line: 1.5px;
+  inset:
+    calc(var(--sk-over) * -1 - 2px)
+    calc(var(--sk-over) * -1 + 1px)
+    calc(var(--sk-over) * -1 + 2px)
+    calc(var(--sk-over) * -1 - 3px);
+  opacity: 0.6;
+  filter: url(#sk-wobble-2);
+}
+
+/* the shade: pencil hatching, dropped down and a little to the right */
+.sk-shade {
+  inset:
+    var(--sk-drop)
+    calc(var(--sk-drop) * -0.7)
+    calc(var(--sk-drop) * -1.1)
+    calc(var(--sk-drop) * 0.9);
+  background: repeating-linear-gradient(-52deg, var(--ink) 0 1.4px, transparent 1.4px 7px);
+  opacity: 0.32;
+  filter: url(#sk-wobble-2);
+}
+
+/* --- the light drawing (.sketch-lite) --------------------------------------- */
+
+.sketch-lite::before,
+.sketch-lite::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.sketch-lite::before {
+  inset: 1px;
+  background: var(--paper);
+  filter: url(#sk-wobble);
+}
+
+.sketch-lite {
+  --sk-line: 1.75px;
+  --sk-over: 4px;
+}
+
+/* --- a sketched rule between sections of one panel --------------------------- */
+
+/* put .sk-rule on the later section: the line is drawn inside an 8px band
+   above it, since a filter clips to its own box and a bare 1.5px line would
+   lose its wobble */
+.sk-rule {
+  position: relative;
+}
+
+.sk-rule::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 0.6rem;
+  right: 0.6rem;
+  height: 8px;
+  background: linear-gradient(var(--ink-faint) 0 0) center / 100% 1.5px no-repeat;
+  filter: url(#sk-wobble);
+  pointer-events: none;
+}
+
+/* --- controls on paper ------------------------------------------------------ */
+
+/* text fields: paper, an ink outline with uneven corners, as if drawn round */
+.ink-field {
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1.5px solid var(--ink-soft);
+  border-radius: 7px 4px 8px 5px / 5px 8px 4px 7px;
+  padding: 0.5rem 0.6rem;
+}
+
+.ink-field::placeholder {
+  color: color-mix(in oklch, var(--ink) 55%, transparent);
+}
+
+.ink-field:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* a drawn button: .sketch-lite plus this. the line thickens under the pointer */
+.ink-button {
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  padding: 0.5rem 1.1rem;
+  cursor: pointer;
+}
+
+.ink-button:hover {
+  --sk-line: 2.5px;
+}
+
+.ink-button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 5px;
+}
+
+.ink-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* high contrast modes drop backgrounds and filters: a plain border keeps the
+   panel's edge */
+@media (forced-colors: active) {
+  .sketch,
+  .sketch-lite {
+    border: 1px solid CanvasText;
+  }
+
+  .sk,
+  .sketch-lite::before,
+  .sketch-lite::after {
+    display: none;
+  }
+}
+
+/* the filter definitions themselves take no room */
+.sk-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}

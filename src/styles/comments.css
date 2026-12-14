@@ -1,3 +1,5 @@
+/* comments: each one a small drawn note, then the form on its own drawn sheet
+   (src/styles/sketch.css). */
 .comments {
   max-width: 700px;
   margin-top: 3rem;
@@ -6,19 +8,21 @@
 .comments-list {
   list-style: none;
   padding: 0;
-  margin: 0 0 1.5rem;
+  margin: 0 0 2rem;
 }
 
 .comment {
-  background: rgba(0, 0, 0, 0.35);
-  border-radius: 8px;
   padding: 0.75rem 1rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 1.1rem;
 }
 
 .comment-meta {
   font-size: 0.85rem;
-  opacity: 0.8;
+  color: var(--ink-soft);
+}
+
+.comment-meta strong {
+  color: var(--ink);
 }
 
 .comment-body {
@@ -27,40 +31,38 @@
   overflow-wrap: anywhere;
 }
 
+/* the page's own text under the heading, on the scene */
+.comments-empty {
+  text-shadow: var(--text-shadow-soft);
+}
+
 .comments-form {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.85rem;
+  padding: 1.1rem 1.15rem 1rem;
 }
 
 .comments-form label {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.3rem;
+  font-weight: 500;
 }
 
-.comments-form input,
 .comments-form textarea {
-  font: inherit;
-  color: #fff;
-  background: rgba(0, 0, 0, 0.4);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 6px;
-  padding: 0.5rem;
+  resize: vertical;
 }
 
 .comments-form button {
   align-self: flex-start;
-  font: inherit;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: 6px;
-  padding: 0.5rem 1rem;
-  cursor: pointer;
 }
 
-.comments-form button:disabled {
-  opacity: 0.5;
-  cursor: default;
+.comments-status:empty {
+  display: none;
+}
+
+.comments-status {
+  margin: 0;
+  color: var(--ink-soft);
 }

@@ -8,16 +8,20 @@ import AnilistRecent from "../../src/components/AnilistRecent.astro";
 import AnkiActivity from "../../src/components/AnkiActivity.astro";
 import Comments from "../../src/components/Comments.astro";
 import GithubActivity from "../../src/components/GithubActivity.astro";
+import ListeningHours from "../../src/components/ListeningHours.astro";
+import MusicStats from "../../src/components/MusicStats.astro";
 import NowPlaying from "../../src/components/NowPlaying.astro";
+
+type Component = Parameters<AstroContainer["renderToString"]>[0];
 
 /** drops script tags: the tests load the bundled scripts themselves. */
 function markup(html: string): string {
   return html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "").trim() + "\n";
 }
 
-async function render(component: Parameters<AstroContainer["renderToString"]>[0], path = "/") {
+async function render(component: Component, path = "/", props: Record<string, unknown> = {}) {
   const container = await AstroContainer.create();
-  return container.renderToString(component, { request: new Request(`https://site.test${path}`) });
+  return container.renderToString(component, { request: new Request(`https://site.test${path}`), props });
 }
 
 describe("Comments", () => {
@@ -80,5 +84,18 @@ describe("NowPlaying", () => {
 describe("AnilistRecent", () => {
   it("matches the client fixture", async () => {
     await expect(markup(await render(AnilistRecent))).toMatchFileSnapshot("../client/fixtures/anilist-recent.html");
+  });
+});
+
+describe("MusicStats", () => {
+  it("matches the client fixture", async () => {
+    await expect(markup(await render(MusicStats))).toMatchFileSnapshot("../client/fixtures/music-stats.html");
+  });
+});
+
+describe("ListeningHours", () => {
+  it("links to the music page only when asked", async () => {
+    expect(await render(ListeningHours, "/", { moreHref: "/music" })).toMatch(/<a class="hm-more" href="\/music">/);
+    expect(await render(ListeningHours)).not.toContain("hm-more");
   });
 });

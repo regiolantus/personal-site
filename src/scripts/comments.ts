@@ -27,7 +27,8 @@ declare global {
 
   function renderComment(c: SiteComment): void {
     const li = document.createElement("li");
-    li.className = "comment";
+    // a small drawn note (.sketch-lite, src/styles/sketch.css)
+    li.className = "comment sketch-lite";
 
     const meta = document.createElement("div");
     meta.className = "comment-meta";

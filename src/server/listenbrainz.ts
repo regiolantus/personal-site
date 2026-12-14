@@ -1,4 +1,4 @@
-// latest listen, and listen times, from listenbrainz. public api, no token needed to read.
+// latest listen, pages of listens, and the listen count, from listenbrainz. public api, no token needed to read.
 // docs: https://listenbrainz.readthedocs.io/en/latest/users/api/core.html
 
 export const LISTENBRAINZ_USER = "regiolantus";
@@ -29,13 +29,27 @@ interface LbListen {
     artist_name: string;
     track_name: string;
     release_name?: string;
-    additional_info?: { origin_url?: string };
+    additional_info?: {
+      origin_url?: string;
+      /** each credited artist, from scrobblers that know them (spotify does). */
+      artist_names?: unknown;
+      duration_ms?: unknown;
+      /** seconds; older scrobblers send this instead of duration_ms. */
+      duration?: unknown;
+    };
     mbid_mapping?: {
       recording_mbid?: string;
       caa_release_mbid?: string;
       url_rels?: { type: string; url: string }[];
+      artists?: { artist_credit_name?: unknown }[];
     };
   };
+}
+
+interface LbPayload {
+  listens?: LbListen[];
+  /** listened_at of the account's first listen ever. */
+  oldest_listen_ts?: number;
 }
 
 /**
@@ -60,22 +74,61 @@ export async function fetchLatestListen(): Promise<Listen | null> {
 /** the api's largest page. */
 export const MAX_LISTENS_PER_PAGE = 1000;
 
+/** one listen, as the stats need it. */
+export interface ListenStat {
+  /** listened_at, unix seconds. */
+  at: number;
+  /** the first credited artist. */
+  artist: string;
+  /** track length, when the scrobbler sent a believable one. */
+  ms: number | null;
+}
+
+export interface ListenPage {
+  /** newest first; listens without a listened_at are skipped. */
+  listens: ListenStat[];
+  /** listened_at of the account's first listen ever, when the api says. */
+  firstListen: number | null;
+}
+
+/** longest track length believed; past this it is likely a whole album or a podcast's error. */
+const MAX_TRACK_MS = 2 * 3_600_000;
+/** longest artist name kept, so one odd scrobble cannot bloat the tally. */
+const MAX_ARTIST = 200;
+
 /**
- * listened_at (unix seconds) of up to `count` listens, newest first: the ones
- * right after `minTs`, else right before `maxTs`, else the latest. both bounds are exclusive.
+ * up to `count` listens, newest first: the ones right after `minTs`, else right
+ * before `maxTs`, else the latest. both bounds are exclusive.
  */
-export async function fetchListenTimes(
-  range: { minTs?: number; maxTs?: number },
-  count: number
-): Promise<number[]> {
+export async function fetchListens(range: { minTs?: number; maxTs?: number }, count: number): Promise<ListenPage> {
   const query = new URLSearchParams({ count: String(Math.min(count, MAX_LISTENS_PER_PAGE)) });
   if (range.minTs !== undefined) query.set("min_ts", String(range.minTs));
   else if (range.maxTs !== undefined) query.set("max_ts", String(range.maxTs));
-  const listens = await getListens(`/listens?${query}`);
-  return listens.flatMap((l) => (l.listened_at ? [l.listened_at] : []));
+  const payload = await getPayload(`/listens?${query}`);
+  return {
+    listens: (payload.listens ?? []).flatMap((l) =>
+      l.listened_at ? [{ at: l.listened_at, artist: artistOf(l), ms: lengthOf(l) }] : []
+    ),
+    firstListen: typeof payload.oldest_listen_ts === "number" && payload.oldest_listen_ts > 0 ? payload.oldest_listen_ts : null,
+  };
+}
+
+/** every listen the account has, all time. */
+export async function fetchListenCount(): Promise<number> {
+  const payload = (await getJson("/listen-count")) as { count?: unknown };
+  if (typeof payload.count !== "number") throw new Error("listenbrainz /listen-count sent no count");
+  return payload.count;
 }
 
 async function getListens(path: string): Promise<LbListen[]> {
+  return (await getPayload(path)).listens ?? [];
+}
+
+async function getPayload(path: string): Promise<LbPayload> {
+  return (await getJson(path)) as LbPayload;
+}
+
+async function getJson(path: string): Promise<unknown> {
   const res = await fetch(API + path, { headers: { "User-Agent": "personal-site" } });
   if (!res.ok) {
     // 429: listenbrainz limits each ip, and workers share their outgoing ips.
@@ -83,8 +136,30 @@ async function getListens(path: string): Promise<LbListen[]> {
     const limited = res.status === 429 && reset ? ` (rate limited, resets in ${reset}s)` : "";
     throw new Error(`listenbrainz ${path} error ${res.status}${limited}`);
   }
-  const data = (await res.json()) as { payload?: { listens?: LbListen[] } };
-  return data.payload?.listens ?? [];
+  const data = (await res.json()) as { payload?: unknown };
+  return data.payload ?? {};
+}
+
+/** musicbrainz's name for the first artist, else the scrobbler's first, else its credit line. */
+function artistOf(l: LbListen): string {
+  const meta = l.track_metadata;
+  const names = meta.additional_info?.artist_names;
+  const candidates = [
+    meta.mbid_mapping?.artists?.[0]?.artist_credit_name,
+    Array.isArray(names) ? names[0] : undefined,
+    meta.artist_name,
+  ];
+  for (const name of candidates) {
+    if (typeof name === "string" && name.trim()) return name.trim().slice(0, MAX_ARTIST);
+  }
+  return "Unknown artist";
+}
+
+function lengthOf(l: LbListen): number | null {
+  const info = l.track_metadata.additional_info;
+  const ms =
+    typeof info?.duration_ms === "number" ? info.duration_ms : typeof info?.duration === "number" ? info.duration * 1000 : NaN;
+  return Number.isFinite(ms) && ms > 0 && ms <= MAX_TRACK_MS ? Math.round(ms) : null;
 }
 
 function toListen(l: LbListen): Listen {

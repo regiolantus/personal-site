@@ -5,6 +5,7 @@ import Comments from "../components/Comments.astro";
 import { siteTitle, siteDescription } from "../site";
 import "../styles/style.css";
 import "../styles/images.css";
+import "../styles/sketch.css";
 
 interface Props {
   title?: string;
@@ -21,11 +22,20 @@ const { title, comments = false } = Astro.props;
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content={siteDescription}>
   <title>{title ?? siteTitle}</title>
-  <link rel="preload" href="/assets/fonts/zen-maru-gothic-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/gaegu-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 </head>
 <body>
+  <!-- the hand wobble every drawn line shares (src/styles/sketch.css): smooth
+       noise pushes each line a few px off true, and a faint blur lets the ink
+       bleed so the displacement's pixel steps don't read as breaks. two, so a
+       second pass of the same line never lands on the first. -->
+  <svg class="sk-defs" aria-hidden="true" focusable="false">
+    <filter id="sk-wobble" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.009" numOctaves="1" seed="3"/><feDisplacementMap in="SourceGraphic" scale="5" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="0.45"/></filter>
+    <filter id="sk-wobble-2" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="1" seed="11"/><feDisplacementMap in="SourceGraphic" scale="6" xChannelSelector="G" yChannelSelector="R"/><feGaussianBlur stdDeviation="0.45"/></filter>
+  </svg>
   <a class="skip-link" href="#content">Skip to content</a>
   <div class="container">
     <Sidebar />

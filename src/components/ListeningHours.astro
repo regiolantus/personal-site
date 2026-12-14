@@ -4,6 +4,16 @@
 // the card removes itself when the endpoint fails or has no listens.
 import "../styles/heatmap.css";
 import { LISTENBRAINZ_PROFILE } from "../server/listenbrainz";
+import Sketch from "./Sketch.astro";
+
+interface Props {
+  /** a link to more music stats, shown in the card's corner. */
+  moreHref?: string;
+  /** draw the card as its own sheet; off inside a sheet that holds it. */
+  sheet?: boolean;
+}
+
+const { moreHref, sheet = false } = Astro.props;
 
 const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const hourMarks = [
@@ -15,12 +25,16 @@ const hourMarks = [
 // grid row 1 holds hour labels and column 1 weekday labels; the empty cells
 // hold the card's final size while it loads.
 ---
-<section class="heatmap" aria-label="When I listen to music" aria-busy="true" data-tone="petal" data-punchcard="/api/listening-hours">
+<section class:list={["heatmap", { sketch: sheet }]} aria-label="When I listen to music" aria-busy="true" data-tone="petal" data-punchcard="/api/listening-hours">
+  {sheet && <Sketch />}
   <h2 class="hm-status">
     <i class="fa-solid fa-headphones" aria-hidden="true"></i>
     When I listen
   </h2>
   <a class="hm-total" href={LISTENBRAINZ_PROFILE} target="_blank" rel="noopener">Loading listens…</a>
+  {moreHref && (
+    <a class="hm-more" href={moreHref}>More music stats<i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+  )}
 
   <!-- the total and summary carry the same story for screen readers. -->
   <div class="pc-body" aria-hidden="true">

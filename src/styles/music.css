@@ -1,0 +1,192 @@
+/* the /music stats (src/components/MusicStats.astro): headline numbers, top
+   artists, month by month. each a drawn sheet (src/styles/sketch.css) like
+   the heatmap cards, in petal, music's color; one hue for every bar, so length
+   alone carries the number. */
+.music-stats {
+  display: grid;
+  gap: 1.5rem;
+  margin: 1.5rem 0;
+}
+
+.ms-card {
+  --hm-accent: var(--petal-ink);
+  --ms-bar: oklch(0.63 0.13 12);
+  --ms-track: oklch(0.31 0.035 40 / 0.07);
+
+  padding: 0.9rem 1rem 0.9rem;
+}
+
+.ms-sub,
+.ms-note {
+  margin: 0.15rem 0 0.75rem;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+.ms-note {
+  margin: 0.75rem 0 0;
+  font-size: 0.8rem;
+}
+
+.ms-note:empty {
+  display: none;
+}
+
+/* headline numbers: plain system digits, big; the words under them in soft ink */
+.ms-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+}
+
+.ms-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-height: 4.2rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 6px 4px 7px 5px / 5px 7px 4px 6px;
+  background: oklch(0.31 0.035 40 / 0.05);
+}
+
+.ms-value {
+  order: -1;
+  margin: 0;
+  font-size: 1.65rem;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ms-label {
+  font-size: 0.8rem;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+
+/* top artists: name, bar, count, one row each */
+.ms-bars {
+  display: grid;
+  grid-template-columns: minmax(6rem, 13rem) minmax(0, 1fr) auto;
+  gap: 0.45rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  align-items: center;
+}
+
+.ms-bar-row {
+  display: contents;
+}
+
+.ms-name {
+  overflow: hidden;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ms-track {
+  display: block;
+  height: 10px;
+  border-radius: 0 4px 4px 0;
+  background: var(--ms-track);
+}
+
+.ms-bar {
+  display: block;
+  width: var(--w);
+  min-width: 2px;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--ms-bar);
+}
+
+.ms-count {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--ink-soft);
+}
+
+/* phones: the name takes its own line above the bar */
+@media (max-width: 480px) {
+  .ms-bars {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.2rem;
+  }
+
+  .ms-name {
+    grid-column: 1 / -1;
+    margin-top: 0.35rem;
+  }
+}
+
+/* month by month: a column per month, rising from a shared baseline. always
+   twelve slots, filled from the right, so a young tally keeps the same scale. */
+.ms-cols {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+  height: 9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ms-col {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0.35rem;
+}
+
+.ms-col-bar {
+  align-self: end;
+  height: max(var(--h), 2px);
+  border-radius: 4px 4px 0 0;
+  background: var(--ms-bar);
+}
+
+.ms-col:hover .ms-col-bar {
+  background: var(--petal-ink);
+}
+
+.ms-col-label {
+  font-size: 0.7rem;
+  line-height: 1;
+  text-align: center;
+  opacity: 0.7;
+}
+
+/* the page: every card one width, the punchcard's (760px inside its padding) */
+.music-page {
+  max-width: calc(760px + 2rem);
+}
+
+.music-page .heatmap {
+  max-width: none;
+  margin: 1.5rem 0;
+}
+
+.music-page div.lfm-chart {
+  align-items: stretch;
+  margin: 1.5rem 0;
+  padding: 0.9rem 1rem 1rem;
+}
+
+.music-page .lfm-chart h2 {
+  margin: 0 0 0.35rem;
+}
+
+.music-page .lfm-chart img {
+  max-width: none;
+}
+
+@media (forced-colors: active) {
+  .ms-bar,
+  .ms-col-bar {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}

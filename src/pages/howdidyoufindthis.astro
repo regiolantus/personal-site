@@ -42,7 +42,7 @@ const signedIn = await validSession(Astro.cookies.get(COOKIE)?.value);
     <h1>You found it</h1>
     <p>Nothing here yet.</p>
     <form method="post" class="hidden-logout">
-      <button type="submit" name="action" value="logout">Sign out</button>
+      <button class="ink-button sketch-lite" type="submit" name="action" value="logout">Sign out</button>
     </form>
   </>
 ) : (
@@ -52,11 +52,11 @@ const signedIn = await validSession(Astro.cookies.get(COOKIE)?.value);
     <form method="post" class="hidden-login">
       <label>
         Password
-        <input type="password" name="password" autocomplete="current-password" required autofocus
+        <input class="ink-field" type="password" name="password" autocomplete="current-password" required autofocus
                aria-invalid={error ? "true" : undefined} aria-describedby={error ? "hidden-error" : undefined}>
       </label>
       {error && <p class="hidden-error" id="hidden-error" role="alert">{error}</p>}
-      <button type="submit">Enter</button>
+      <button class="ink-button sketch-lite" type="submit">Enter</button>
     </form>
   </>
 )}
@@ -76,41 +76,15 @@ const signedIn = await validSession(Astro.cookies.get(COOKIE)?.value);
     gap: 0.25rem;
   }
 
-  .hidden-login input {
-    font: inherit;
-    color: #fff;
-    background: rgba(0, 0, 0, 0.4);
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    border-radius: 6px;
-    padding: 0.5rem;
-  }
-
+  /* fields and buttons are the drawn ones from src/styles/sketch.css */
   .hidden-login button,
   .hidden-logout button {
     align-self: flex-start;
-    font: inherit;
-    color: #fff;
-    background: rgba(255, 255, 255, 0.15);
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    border-radius: 6px;
-    padding: 0.5rem 1rem;
-    cursor: pointer;
-  }
-
-  .hidden-login button:hover,
-  .hidden-logout button:hover {
-    background: rgba(255, 255, 255, 0.25);
-  }
-
-  .hidden-login input:focus-visible,
-  .hidden-login button:focus-visible,
-  .hidden-logout button:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 2px;
   }
 
   .hidden-error {
     margin: 0;
     color: #ffb4a8;
+    text-shadow: var(--text-shadow-soft);
   }
 </style>

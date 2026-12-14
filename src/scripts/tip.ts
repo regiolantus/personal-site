@@ -1,8 +1,8 @@
-// the hover tooltip shared by the heatmap and punchcard cards (.hm-tip in src/styles/heatmap.css).
+// the hover tooltip shared by the heatmap, punchcard and music cards (.hm-tip in src/styles/heatmap.css).
 
-/** shows `tip` with `cell`'s data-tip above it, centered on it but kept inside `root`. */
-export function showTip(root: HTMLElement, tip: HTMLElement, cell: HTMLElement): void {
-  tip.textContent = cell.dataset.tip!;
+/** shows `tip` with `text`, by default `cell`'s data-tip, above `cell`, centered on it but kept inside `root`. */
+export function showTip(root: HTMLElement, tip: HTMLElement, cell: HTMLElement, text = cell.dataset.tip!): void {
+  tip.textContent = text;
   tip.hidden = false;
   const box = root.getBoundingClientRect();
   const at = cell.getBoundingClientRect();

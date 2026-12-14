@@ -1,42 +1,40 @@
-/* a year-long, week-per-column heatmap card (github, anki), and the weekday-by-hour punchcard at the end; same panel as the now-playing card. */
+/* a year-long, week-per-column heatmap card (github, anki), and the weekday-by-hour punchcard at the end. drawn on paper (src/styles/sketch.css): inside the home page's habits sheet, or on its own sheet. */
 .heatmap {
-  /* one hue for magnitude, rising in lightness from the panel's dark so busier
-     cells read brighter. the hue comes from the card's tone: a color from the
+  /* one hue for magnitude, darkening as the paper fills in, so busier cells
+     read stronger. the hue comes from the card's tone: a color from the
      background illustration (see the tokens in style.css). sky is the default. */
   --hm-hue: 215;
   --hm-chroma: 0.09;
-  --hm-1: oklch(0.40 calc(var(--hm-chroma) * 0.7) var(--hm-hue));
-  --hm-2: oklch(0.55 var(--hm-chroma) var(--hm-hue));
-  --hm-3: oklch(0.70 var(--hm-chroma) var(--hm-hue));
-  --hm-4: oklch(0.87 calc(var(--hm-chroma) * 0.8) var(--hm-hue));
-  --hm-accent: var(--sky);
-  --hm-empty: oklch(0.94 0.05 90 / 0.08);
+  --hm-1: oklch(0.88 calc(var(--hm-chroma) * 0.6) var(--hm-hue));
+  --hm-2: oklch(0.76 var(--hm-chroma) var(--hm-hue));
+  --hm-3: oklch(0.63 calc(var(--hm-chroma) * 1.15) var(--hm-hue));
+  --hm-4: oklch(0.48 calc(var(--hm-chroma) * 1.1) var(--hm-hue));
+  --hm-accent: var(--sky-ink);
+  --hm-empty: oklch(0.31 0.035 40 / 0.07);
   --hm-gap: 3px;
 
   position: relative;
   max-width: 760px;
   margin: 1.5rem 0;
   padding: 0.9rem 1rem 0.8rem;
-  background: var(--panel-bg);
-  border-radius: 10px;
 }
 
 .heatmap[data-tone="petal"] {
   --hm-hue: 12;
   --hm-chroma: 0.11;
-  --hm-accent: var(--petal);
+  --hm-accent: var(--petal-ink);
 }
 
 .heatmap[data-tone="amber"] {
   --hm-hue: 52;
   --hm-chroma: 0.11;
-  --hm-accent: var(--amber);
+  --hm-accent: var(--amber-ink);
 }
 
 .heatmap[data-tone="leaf"] {
   --hm-hue: 158;
   --hm-chroma: 0.11;
-  --hm-accent: var(--leaf);
+  --hm-accent: var(--leaf-ink);
 }
 
 /* the card's heading: display face, its icon in the card's color */
@@ -61,7 +59,7 @@
   margin: 0.15rem 0 0.75rem;
   font-size: 0.95rem;
   font-variant-numeric: tabular-nums;
-  color: var(--cream);
+  color: var(--ink-soft);
   text-decoration: none;
 }
 
@@ -78,9 +76,48 @@ a.hm-total:hover {
 }
 
 .hm-total:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
   border-radius: 2px;
+}
+
+/* a link to the card's fuller page, top right, level with the heading */
+.hm-more {
+  position: absolute;
+  top: 1.05rem;
+  right: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.hm-more i {
+  font-size: 0.7rem;
+  color: var(--hm-accent);
+  transition: translate 0.2s ease-out;
+}
+
+.hm-more:hover {
+  color: var(--ink);
+}
+
+.hm-more:hover i {
+  translate: 2px 0;
+}
+
+.hm-more:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hm-more i {
+    transition: none;
+  }
 }
 
 /* cells share one size, set from the card's width: they fill it, but never drop
@@ -129,7 +166,7 @@ a.hm-total:hover {
 .hm-grid:empty {
   width: auto;
   border-radius: 4px;
-  background: oklch(0.94 0.05 90 / 0.04);
+  background: oklch(0.31 0.035 40 / 0.04);
 }
 
 .hm-month,
@@ -157,7 +194,7 @@ a.hm-total:hover {
 .hm-cell[data-level="4"] { background: var(--hm-4); }
 
 .hm-grid .hm-cell:hover {
-  outline: 1px solid rgba(255, 255, 255, 0.85);
+  outline: 1px solid var(--ink);
   outline-offset: 1px;
 }
 
@@ -173,7 +210,7 @@ a.hm-total:hover {
 
 .hm-summary {
   margin: 0;
-  color: color-mix(in oklch, var(--cream) 82%, transparent);
+  color: var(--ink-soft);
 }
 
 .hm-legend {
@@ -255,7 +292,7 @@ a.hm-total:hover {
 }
 
 .pc-grid .hm-cell[data-tip]:hover {
-  outline: 1px solid rgba(255, 255, 255, 0.85);
+  outline: 1px solid var(--ink);
   outline-offset: 1px;
 }
 

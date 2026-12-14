@@ -7,6 +7,7 @@ import AnkiActivity from "../components/AnkiActivity.astro";
 import ListeningHours from "../components/ListeningHours.astro";
 import AnilistActivity from "../components/AnilistActivity.astro";
 import AnilistRecent from "../components/AnilistRecent.astro";
+import Sketch from "../components/Sketch.astro";
 ---
 <Default title="Home">
 <div class="home">
@@ -21,9 +22,11 @@ import AnilistRecent from "../components/AnilistRecent.astro";
     <AnilistRecent />
   </div>
 
-  <!-- a year of habits, one panel: each card keeps its own color, hairlines between them -->
-  <div class="habits">
-    <ListeningHours />
+  <!-- a year of habits, one drawn sheet: each card keeps its own color,
+       sketched rules between them -->
+  <div class="habits sketch">
+    <Sketch />
+    <ListeningHours moreHref="/music" />
     <GithubActivity />
     <AnkiActivity />
     <AnilistActivity />
@@ -62,46 +65,39 @@ import AnilistRecent from "../components/AnilistRecent.astro";
     margin: 1.75rem 0 2rem;
   }
 
+  /* room between the two sheets for the song card's shade */
   .hero :global(.now-playing) {
-    margin: 0 0 1rem;
+    margin: 0 0 1.6rem;
   }
 
   .hero :global(.anime-card) {
     margin: 0;
   }
 
-  /* the heatmaps share one panel, so they read as a set rather than
-     more cards; each keeps its own color from the illustration */
+  /* the heatmaps share one drawn sheet (src/styles/sketch.css), so they read
+     as a set rather than more cards; each keeps its own color */
   .habits {
-    position: relative;
     max-width: 760px;
-    background: var(--panel-bg);
-    border-radius: 14px;
-    box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
   }
 
-  /* the frame shared with the song and anime cards: a hairline set inside the
-     edge. cream here, since each row already carries its own color. */
-  .habits::after {
-    content: "";
-    position: absolute;
-    inset: 5px;
-    border: 1px solid var(--panel-line);
-    border-radius: 10px;
-    pointer-events: none;
-  }
-
-  /* inset to the frame, so the hairlines between cards meet it */
   .habits :global(.heatmap) {
     max-width: none;
-    margin: 0 5px;
-    padding: 1.1rem calc(1.15rem - 5px) 1rem;
-    background: none;
-    border-radius: 0;
+    margin: 0;
+    padding: 1.1rem 1.15rem 1rem;
   }
 
-  .habits :global(.heatmap + .heatmap) {
-    border-top: 1px solid var(--panel-line);
+  /* between cards, a sketched rule in faded ink, as .sk-rule draws it
+     (~, since component scripts can sit between the cards) */
+  .habits :global(.heatmap ~ .heatmap::before) {
+    content: "";
+    position: absolute;
+    top: -4px;
+    left: 0.6rem;
+    right: 0.6rem;
+    height: 8px;
+    background: linear-gradient(var(--ink-faint) 0 0) center / 100% 1.5px no-repeat;
+    filter: url(#sk-wobble);
+    pointer-events: none;
   }
 
   /* every card removes itself when its data fails; then so does the panel */
