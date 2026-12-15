@@ -8,10 +8,12 @@ export default defineConfig({
     assets: {
       // unknown paths get src/pages/404.astro
       notFoundHandling: "404-page",
+      // every route rendered per request (prerender = false) must be listed here.
       // with 404-page handling, a browser navigation (Sec-Fetch-Mode: navigate) to a
-      // path with no asset gets 404.html without the worker ever running. pages
-      // rendered per request must say so here, or browsers can't reach them.
-      runWorkerFirst: ["/inbox"],
+      // path with no asset gets 404.html without the worker running, so /inbox needs
+      // it. and once this list exists, any path left off it never reaches the worker
+      // at all: dropping /api/* took every api route (and every card) down.
+      runWorkerFirst: ["/api/*", "/inbox"],
     },
     env: {
       DB: bindings.d1({
