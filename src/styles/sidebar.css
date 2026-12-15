@@ -17,10 +17,11 @@
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
-    /* keep text off the edge of the blurred panel */
+    /* keep text off the column's edge */
     padding: 2rem clamp(1.25rem, 3vw, 2.5rem) 0;
-    background-color: rgba(255, 255, 255, 0);
-    backdrop-filter: blur(2px);
+    /* no backdrop-filter here: over the fixed background it re-blurred the
+       whole column on every scroll frame (about 45ms a frame on /music). the
+       background layers in style.css carry the soft blur instead. */
     /* drawn lines and shades run a few px past their panels; never let one
        widen the page. set here, not on body, whose overflow would pass to
        the viewport, where clip turns into hidden. */

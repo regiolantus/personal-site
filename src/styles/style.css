@@ -108,8 +108,14 @@ body::after {
 }
 
 body::before {
-  background: url("/assets/images/background.png") center / cover no-repeat, rgba(41, 41, 41, 0.9);
+  background: url("/assets/images/background.webp") center / cover no-repeat, rgba(41, 41, 41, 0.9);
   background-blend-mode: overlay;
+  /* a slight softening, so the scene sits back behind the panels. on this
+     fixed layer it is drawn once, not on every scroll frame as a
+     backdrop-filter on the content would be. the layer reaches past the
+     screen so the blur's faded rim stays out of sight. */
+  filter: blur(2px);
+  inset: -6px;
 }
 
 /* the three characters stand at 47% to 78% across the picture, so on a
@@ -133,9 +139,11 @@ body::before {
   body::after {
     --top: calc((100% - 146.25vw) * 0.8);
     background:
-      url("/assets/images/background.png") 70% 80% / 260vw auto no-repeat,
+      url("/assets/images/background.webp") 70% 80% / 260vw auto no-repeat,
       linear-gradient(rgba(41, 41, 41, 0.9) 0 0) 70% 80% / 260vw 146.25vw no-repeat;
     background-blend-mode: overlay, normal;
+    /* the same slight softening as the full scene gets */
+    filter: blur(2px);
     -webkit-mask-image: linear-gradient(transparent var(--top), #000 calc(var(--top) + 16vw), #000 calc(var(--top) + 131vw), transparent calc(var(--top) + 146.25vw));
     mask-image: linear-gradient(transparent var(--top), #000 calc(var(--top) + 16vw), #000 calc(var(--top) + 131vw), transparent calc(var(--top) + 146.25vw));
   }
