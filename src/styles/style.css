@@ -268,11 +268,12 @@ h2 {
   transform: translateY(-4px);
 }
 
-/* a 1em box like the font icons, filled with the link color. */
+/* 1em tall like the font icons, as wide as the viewBox's aspect ratio, filled
+   with the link color. the link centers it, so no baseline offset. */
 .socials svg {
   display: block;
   height: 1em;
-  width: 1em;
+  width: auto;
   fill: currentColor;
 }
 
