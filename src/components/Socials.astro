@@ -4,7 +4,9 @@ import { socials } from "../data/socials";
 <div class="socials">
     {socials.map((item) => (
         <a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={item.title} title={item.title}>
-            {item.image ? <img src={item.image} alt={item.title} /> : <i class={item.icon}></i>}
+            {item.svg
+                ? <svg viewBox={item.svg.viewBox} aria-hidden="true" focusable="false"><path d={item.svg.path} /></svg>
+                : <i class={item.icon}></i>}
         </a>
     ))}
 </div>
