@@ -229,11 +229,12 @@ h2 {
   transform: translateY(-4px);
 }
 
-/* sized and placed like font awesome's own svg icons: a 1em box whose
-   bottom sits 0.125em under the baseline, filled with the link color. */
+/* sized and placed like font awesome's own svg icons: 1em tall, as wide as
+   the viewBox's aspect ratio, bottom 0.125em under the baseline, filled with
+   the link color. */
 .socials svg {
   height: 1em;
-  width: 1em;
+  width: auto;
   vertical-align: -0.125em;
   fill: currentColor;
 }

@@ -4,15 +4,19 @@ export interface Social {
   /** font awesome classes, e.g. "fa-brands fa-github". */
   icon?: string;
   /**
-   * inline svg for a brand font awesome lacks. drawn in currentColor on a
-   * square, centered viewBox so it sizes and aligns like the font icons.
+   * inline svg for a brand font awesome lacks, drawn in currentColor. the
+   * viewBox's height maps to 1em with the logo centered in it, so pad it
+   * until the logo looks as heavy as the font icons; its width follows.
    */
   svg?: { viewBox: string; path: string };
 }
 
 // simple icons' anilist logo (CC0), https://simpleicons.org/?q=anilist
+// the solid block letters span the logo's whole 24-unit width, so at full
+// size they read bigger than every font icon; 3 units of padding above and
+// below shrink them to about the last.fm glyph's size.
 const ANILIST_SVG = {
-  viewBox: "0 0 24 24",
+  viewBox: "0 -3 24 30",
   path: "M24 17.53v2.421c0 .71-.391 1.101-1.1 1.101h-5l-.057-.165L11.84 3.736c.106-.502.46-.788 1.053-.788h2.422c.71 0 1.1.391 1.1 1.1v12.38H22.9c.71 0 1.1.392 1.1 1.101zM11.034 2.947l6.337 18.104h-4.918l-1.052-3.131H6.019l-1.077 3.131H0L6.361 2.948h4.673zm-.66 10.96-1.69-5.014-1.541 5.015h3.23z",
 };
 
