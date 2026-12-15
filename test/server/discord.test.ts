@@ -6,7 +6,7 @@ import { env, pendingWaitUntil, settleWaitUntil } from "../helpers/cloudflare-wo
 import { mockFetch, type FetchMock } from "../helpers/fetch";
 
 const WEBHOOK = "https://discord.test/api/webhooks/1/abc";
-const comment: SiteComment = { id: 42, name: "Ada", body: "Hello there", created_at: "2026-06-01T12:00:00.000Z" };
+const comment: SiteComment = { id: 42, name: "Ada", body: "Hello there", created_at: "2026-06-01T12:00:00.000Z", owner: false };
 
 let net: FetchMock;
 beforeEach(() => {

@@ -1,0 +1,3 @@
+# old urls. workers static assets apply these before the worker runs.
+/random-stuff /messages 301
+/random-stuff.html /messages 301

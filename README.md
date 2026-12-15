@@ -2,18 +2,22 @@
 
 personal site built with [astro](https://astro.build) deployed to cloudflare workers.
 pages prerender to static html and `src/pages/api/*` runs on the worker per request.
-Comments use cloudflare D1, and optionally send discord notifications via webhook
+Comments and private messages use cloudflare D1, are checked by automod (llama guard on workers ai),
+and optionally send discord notifications via webhook
 
 ## layout
 
 | path | what |
 | --- | --- |
 | `src/pages/` | one file per page (`about.astro` serves `/about`) |
-| `src/pages/api/comments.ts` | comments api (GET list, POST with turnstile check) |
+| `src/pages/api/comments.ts` | comments api (GET list, POST with turnstile check and automod; the signed-in owner skips both) |
+| `src/pages/api/messages.ts` | private messages api (POST only, turnstile check; never shown on the site) |
+| `src/pages/messages.astro` | the messages page: public comments, or a private message to the owner. `/random-stuff` 301s here (`public/_redirects`) |
+| `src/pages/inbox.astro` | the owner's inbox (`OWNER_PASSWORD`): private messages, comments automod held, and hiding live comments |
 | `src/pages/api/anki.ts` | anki review heatmap (GET), pushes from the add-on (POST, `ANKI_TOKEN`) |
 | `src/scripts/anilist-year.ts` | anilist heatmap and latest update card, loaded in the browser from the public graphql api (no key); anilist blocks requests from cloudflare workers |
 | `anki-addon/` | anki add-on that pushes daily reviews to the site; setup in its readme |
-| `src/server/` | worker-only code (discord notifications) |
+| `src/server/` | worker-only code (discord notifications, automod in `moderation.ts`, owner sign-in in `owner.ts`) |
 | `src/layouts/`, `src/components/` | page shell, sidebar, socials, comments section |
 | `src/data/` | nav links, social links, photo trips |
 | `src/scripts/`, `src/styles/` | browser ts and css, bundled by astro |
@@ -32,7 +36,21 @@ npm run dev                      # applies local D1 migrations, then http://loca
 ```
 
 local state (incl. the D1 db) lives in `.cloudflare/state`. delete it for an empty db.
-add `DISCORD_WEBHOOK_URL` to `.dev.vars` to get notifications locally.
+add `DISCORD_WEBHOOK_URL` to `.dev.vars` to get notifications locally, and `OWNER_PASSWORD` to sign in at `/inbox`.
+
+automod has no local simulation: `npm run dev` calls the real model on your cloudflare account
+(`npx cf auth login` first). if it can't be reached, every visitor comment is held for review in `/inbox`.
+
+## comments, messages and moderation
+
+- **owner comments**: sign in at `/inbox` and your comments on any page skip the captcha and automod,
+  and show an "owner" badge. visitors can't comment as `Regi` or `regiolantus` (`reservedNames` in `src/site.ts`).
+- **private messages**: the messages page has a public / private switch. private ones go to the
+  `messages` table and the inbox, never the page.
+- **automod**: visitor comments go through llama guard 3 (`src/server/moderation.ts`). hate, violence,
+  sexual content, self-harm and the like are held (`approved = 0`, `flag_reason` set) for you to
+  approve or delete in the inbox. if the check fails, the comment is held too. private messages
+  are never blocked, only flagged so the inbox folds them away. tune `HELD_CATEGORIES` to change what's held.
 
 other scripts:
 
@@ -66,6 +84,6 @@ ci runs `npm test` and the add-on tests on every push (`.github/workflows/test.y
 2. `npx cf d1 create --name regiolantus-comments`, then put the printed id in `cloudflare.config.ts` (`DB` binding).
 3. create a turnstile widget for your workers.dev or custom domain. site key goes in `TURNSTILE_SITE_KEY` in `src/site.ts`; secret key goes in the `TURNSTILE_SECRET` github secret.
 4. create a cloudflare api token with workers scripts and D1 edit permissions.
-5. add github actions secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `TURNSTILE_SECRET`, `HIDDEN_PAGE_PASSWORD` (the password for `/howdidyoufindthis`; changing it signs everyone out), and optionally `DISCORD_WEBHOOK_URL` and `ANKI_TOKEN` (see `anki-addon/README.md`).
+5. add github actions secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `TURNSTILE_SECRET`, `OWNER_PASSWORD` (the password for `/inbox`; changing it signs you out), and optionally `DISCORD_WEBHOOK_URL`, `DISCORD_MESSAGES_WEBHOOK_URL` (a second webhook so private messages go to their own channel) and `ANKI_TOKEN` (see `anki-addon/README.md`).
 6. push to `main`. `.github/workflows/deploy.yml` builds, type-checks, migrates D1 and deploys. it also redeploys after each weekly last.fm chart update.
 

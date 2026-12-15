@@ -1,10 +1,19 @@
 // GET  /api/comments?page=/some-page  list approved comments for a page.
-// POST /api/comments                  add a comment after turnstile check.
-// rendered on demand; DB and TURNSTILE_SECRET come from cloudflare.config.ts.
+// POST /api/comments                  add a comment.
+//
+// visitors pass a turnstile check, then automod (src/server/moderation.ts): a
+// comment it flags is stored hidden and held for the owner to review at /inbox.
+// the signed-in owner (src/server/owner.ts) skips both, and their comments are
+// marked as theirs.
+// rendered on demand; DB, AI and secrets come from cloudflare.config.ts.
 import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";
 import { notifyNewComment } from "../../server/discord";
 import { logError } from "../../server/log";
+import { moderate } from "../../server/moderation";
+import { isOwner, isReservedName } from "../../server/owner";
+import { verifyTurnstile } from "../../server/turnstile";
+import { ownerName } from "../../site";
 import {
   ANON_NAME,
   MAX_BODY,
@@ -16,27 +25,34 @@ import {
 
 export const prerender = false;
 
-interface TurnstileResponse {
-  success: boolean;
-  "error-codes"?: string[];
+interface CommentRow {
+  id: number;
+  name: string;
+  body: string;
+  created_at: string;
+  is_owner: number;
 }
 
-export const GET: APIRoute = async ({ url }) => {
+export const GET: APIRoute = async ({ url, request }) => {
   try {
     const page = url.searchParams.get("page");
     if (!validPage(page)) return json({ error: "Invalid page" }, 400);
 
-    const { results } = await env.DB.prepare(
-      `SELECT id, name, body, created_at
-         FROM comments
-        WHERE page = ? AND approved = 1
-        ORDER BY created_at ASC
-        LIMIT 200`
-    )
-      .bind(page)
-      .all<SiteComment>();
+    const [{ results }, viewerIsOwner] = await Promise.all([
+      env.DB.prepare(
+        `SELECT id, name, body, created_at, is_owner
+           FROM comments
+          WHERE page = ? AND approved = 1
+          ORDER BY created_at ASC
+          LIMIT 200`
+      )
+        .bind(page)
+        .all<CommentRow>(),
+      isOwner(request),
+    ]);
 
-    return json({ comments: results });
+    const comments: SiteComment[] = results.map(({ is_owner, ...c }) => ({ ...c, owner: is_owner === 1 }));
+    return json({ comments, viewerIsOwner });
   } catch (err) {
     logError("comments", err);
     return json({ error: "Internal error" }, 500);
@@ -55,9 +71,10 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       return json({ error: "Invalid JSON" }, 400);
     }
 
+    const owner = await isOwner(request);
     const page = data.page;
-    // name optional: blank posts anonymously.
-    const name = (typeof data.name === "string" ? data.name.trim() : "") || ANON_NAME;
+    // name optional: blank posts anonymously, or under the owner's name for the owner.
+    const name = (typeof data.name === "string" ? data.name.trim() : "") || (owner ? ownerName : ANON_NAME);
     const body = typeof data.body === "string" ? data.body.trim() : "";
     const token = typeof data.token === "string" ? data.token : "";
 
@@ -68,16 +85,24 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     if (!body || body.length > MAX_BODY) {
       return json({ error: `Comment must be 1-${MAX_BODY} characters` }, 400);
     }
+    if (!owner && isReservedName(name)) {
+      return json({ error: "That name is reserved, please pick another" }, 400);
+    }
 
-    if (!(await verifyTurnstile(token, clientAddress))) {
+    if (!owner && !(await verifyTurnstile(token, clientAddress))) {
       return json({ error: "Captcha check failed, please try again" }, 403);
     }
 
+    // the name is checked too: it shows on the page as much as the body does.
+    const verdict = owner ? { safe: true as const } : await moderate(`Name: ${name}\n\n${body}`);
+    const heldReason = verdict.safe ? null : verdict.reason;
+
     const createdAt = new Date().toISOString();
     const { meta } = await env.DB.prepare(
-      `INSERT INTO comments (page, name, body, created_at) VALUES (?, ?, ?, ?)`
+      `INSERT INTO comments (page, name, body, created_at, approved, is_owner, flag_reason)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
     )
-      .bind(page, name, body, createdAt)
+      .bind(page, name, body, createdAt, heldReason ? 0 : 1, owner ? 1 : 0, heldReason)
       .run();
 
     const comment: SiteComment = {
@@ -85,8 +110,13 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
       name,
       body,
       created_at: createdAt,
+      owner,
     };
-    notifyNewComment(comment, page, new URL(request.url).origin);
+    // no ping for the owner's own comments.
+    if (!owner) notifyNewComment(comment, page, new URL(request.url).origin, heldReason ?? undefined);
+
+    // a held comment is not echoed back: the page has nothing to show yet.
+    if (heldReason) return json({ held: true }, 202);
     return json({ comment }, 201);
   } catch (err) {
     logError("comments", err);
@@ -96,22 +126,6 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 
 export const ALL: APIRoute = () =>
   json({ error: "Method not allowed" }, 405, { Allow: "GET, POST" });
-
-async function verifyTurnstile(token: string, ip: string | undefined): Promise<boolean> {
-  if (!token || !env.TURNSTILE_SECRET) return false;
-
-  const form = new FormData();
-  form.append("secret", env.TURNSTILE_SECRET);
-  form.append("response", token);
-  if (ip) form.append("remoteip", ip);
-
-  const res = await fetch(
-    "https://challenges.cloudflare.com/turnstile/v0/siteverify",
-    { method: "POST", body: form }
-  );
-  const outcome = (await res.json()) as TurnstileResponse;
-  return outcome.success === true;
-}
 
 function validPage(page: unknown): page is string {
   return (

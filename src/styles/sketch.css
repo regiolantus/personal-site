@@ -44,14 +44,23 @@
   pointer-events: none;
 }
 
-/* the wobble filters run only on thin strips along the edges, never on a
-   whole panel: safari renders a filtered layer in tiles, and on a tall panel
-   (the taste comparison on a phone) whole bands of it went missing. each strip
-   is padded by --sk-pad, room for its line to wobble without being cut. */
+/* the wobble filters run only on short strips: the top and bottom edges,
+   never a whole panel or its sides. safari renders a filtered layer in tiles,
+   and on a tall one (the taste comparison on a phone) whole bands of it go
+   missing. the sides instead take their wobble from a drawn tile repeated
+   down the strip as a mask. each strip is padded by --sk-pad, room for its
+   line to wobble without being cut. */
 .sk {
   --sk-pad: 6px;
-  /* how far the filtered paper edge reaches in */
+  /* how far the wobbling paper edge reaches in */
   --sk-edge: 14px;
+  /* the side wobble: a 26 by 360px tile, filled right of a smooth wavy line
+     about 5.5px in, whose two ends meet so the tile repeats down a side
+     without a seam. the paper's side is this tile; a side line is this tile
+     less a copy of it shifted --sk-line right, so any line weight works. the
+     second pass has its own wave. */
+  --sk-side-edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='360'%3E%3Cpath d='M26 -6L6.34 -6L6.24 -2L6.15 2L6.05 6L5.94 10L5.82 14L5.69 18L5.56 22L5.41 26L5.27 30L5.13 34L5.01 38L4.9 42L4.82 46L4.77 50L4.75 54L4.75 58L4.77 62L4.8 66L4.84 70L4.86 74L4.88 78L4.86 82L4.83 86L4.76 90L4.68 94L4.57 98L4.45 102L4.34 106L4.24 110L4.17 114L4.13 118L4.13 122L4.17 126L4.26 130L4.39 134L4.55 138L4.73 142L4.92 146L5.11 150L5.29 154L5.44 158L5.56 162L5.65 166L5.7 170L5.72 174L5.71 178L5.68 182L5.64 186L5.59 190L5.54 194L5.5 198L5.46 202L5.43 206L5.4 210L5.37 214L5.33 218L5.29 222L5.24 226L5.18 230L5.12 234L5.05 238L4.98 242L4.93 246L4.9 250L4.9 254L4.94 258L5.03 262L5.16 266L5.34 270L5.57 274L5.82 278L6.1 282L6.38 286L6.65 290L6.91 294L7.12 298L7.29 302L7.41 306L7.47 310L7.48 314L7.44 318L7.36 322L7.25 326L7.12 330L6.97 334L6.83 338L6.69 342L6.57 346L6.45 350L6.34 354L6.24 358L6.15 362L6.05 366L26 366Z'/%3E%3C/svg%3E");
+  --sk-side-edge-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='360'%3E%3Cpath d='M26 -6L6.52 -6L6.4 -2L6.25 2L6.08 6L5.9 10L5.74 14L5.6 18L5.48 22L5.4 26L5.35 30L5.32 34L5.32 38L5.33 42L5.34 46L5.34 50L5.33 54L5.3 58L5.25 62L5.17 66L5.08 70L4.98 74L4.87 78L4.77 82L4.67 86L4.6 90L4.54 94L4.5 98L4.48 102L4.46 106L4.45 110L4.44 114L4.41 118L4.37 122L4.31 126L4.24 130L4.14 134L4.04 138L3.95 142L3.87 146L3.82 150L3.8 154L3.84 158L3.94 162L4.1 166L4.31 170L4.57 174L4.88 178L5.2 182L5.54 186L5.86 190L6.16 194L6.42 198L6.64 202L6.8 206L6.91 210L6.96 214L6.97 218L6.95 222L6.89 226L6.82 230L6.74 234L6.66 238L6.58 242L6.51 246L6.44 250L6.37 254L6.3 258L6.23 262L6.14 266L6.04 270L5.93 274L5.81 278L5.69 282L5.57 286L5.47 290L5.39 294L5.35 298L5.35 302L5.39 306L5.48 310L5.6 314L5.76 318L5.94 322L6.12 326L6.29 330L6.44 334L6.55 338L6.62 342L6.64 346L6.6 350L6.52 354L6.4 358L6.25 362L6.08 366L26 366Z'/%3E%3C/svg%3E");
 }
 
 .sk-fill,
@@ -88,11 +97,27 @@
 }
 
 .sk-fill::before,
-.sk-fill::after,
-.sk-fill > span::before,
-.sk-fill > span::after {
+.sk-fill::after {
   background: linear-gradient(var(--paper) 0 0) center / calc(100% - 2 * var(--sk-pad)) calc(100% - 2 * var(--sk-pad)) no-repeat;
   filter: url(#sk-wobble);
+}
+
+/* the sides: paper cut by the wavy edge, which lands 1.5px in from the
+   panel, under its ink line. the tile starts 2px higher than the side ink's,
+   since this strip sits 2px lower, so paper and line wave as one. the right
+   side is the left one mirrored, its wave shifted along so the two differ. */
+.sk-fill > span::before,
+.sk-fill > span::after {
+  --sk-wave-y: -2px;
+  /* full width, as the mask cuts it; the padding above and below stays bare */
+  background: linear-gradient(var(--paper) 0 0) center / 100% calc(100% - 2 * var(--sk-pad)) no-repeat;
+  -webkit-mask: var(--sk-side-edge) 0 var(--sk-wave-y) / 26px 360px repeat-y;
+  mask: var(--sk-side-edge) 0 var(--sk-wave-y) / 26px 360px repeat-y;
+}
+
+.sk-fill > span::after {
+  --sk-wave-y: -139px;
+  transform: scaleX(-1);
 }
 
 .sk-fill::before,
@@ -124,9 +149,7 @@
 }
 
 .sk-ink::before,
-.sk-ink::after,
-.sk-ink > span::before,
-.sk-ink > span::after {
+.sk-ink::after {
   filter: url(#sk-wobble);
 }
 
@@ -146,11 +169,34 @@
   top: 0;
   bottom: 0;
   width: calc(var(--sk-line) + 2 * var(--sk-pad));
-  background: linear-gradient(var(--sk-ink) 0 0) center / var(--sk-line) 100% no-repeat;
+}
+
+/* a side line: the edge tile, less itself shifted --sk-line right (xor, as
+   the shifted copy lies inside the first). the tile's wave sits 5.5px in, so
+   0.5px puts the line's left side --sk-pad into the strip. */
+.sk-ink > span::before,
+.sk-ink > span::after {
+  --sk-wave: var(--sk-side-edge);
+  --sk-wave-y: 0px;
+  background: var(--sk-ink);
+  -webkit-mask:
+    var(--sk-wave) 0.5px var(--sk-wave-y) / 26px 360px repeat-y,
+    var(--sk-wave) calc(0.5px + var(--sk-line)) var(--sk-wave-y) / 26px 360px repeat-y;
+  -webkit-mask-composite: xor;
+  mask:
+    var(--sk-wave) 0.5px var(--sk-wave-y) / 26px 360px repeat-y,
+    var(--sk-wave) calc(0.5px + var(--sk-line)) var(--sk-wave-y) / 26px 360px repeat-y;
+  mask-composite: exclude;
 }
 
 .sk-ink > span::before { left: calc(var(--sk-over) - var(--sk-pad)); }
-.sk-ink > span::after { right: calc(var(--sk-over) - var(--sk-pad)); }
+
+/* mirrored, its wave shifted as the paper's right side is */
+.sk-ink > span::after {
+  --sk-wave-y: -137px;
+  right: calc(var(--sk-over) - var(--sk-pad));
+  transform: scaleX(-1);
+}
 
 .sk-ink.sk-again {
   --sk-line: 1.5px;
@@ -163,11 +209,17 @@
 }
 
 .sk-again::before,
-.sk-again::after,
-.sk-again > span::before,
-.sk-again > span::after {
+.sk-again::after {
   filter: url(#sk-wobble-2);
 }
+
+.sk-again > span::before,
+.sk-again > span::after {
+  --sk-wave: var(--sk-side-edge-2);
+}
+
+.sk-again > span::before { --sk-wave-y: -71px; }
+.sk-again > span::after { --sk-wave-y: -233px; }
 
 /* the shade: pencil hatching, dropped down and a little to the right. only
    the strips that show past the sheet are drawn: one down the right side, one
@@ -193,10 +245,10 @@
   background-repeat: no-repeat;
   background-origin: content-box;
   background-clip: content-box;
-  filter: url(#sk-wobble-2);
 }
 
-/* down the right side, stopping where the bottom strip starts */
+/* down the right side, stopping where the bottom strip starts. tall, so
+   unfiltered (see .sk above): faint hatching shows no wobble anyway */
 .sk-shade::before {
   top: calc(var(--sk-pad) * -1);
   right: calc(var(--sk-pad) * -1);
@@ -208,6 +260,7 @@
 
 /* along the bottom, the full width */
 .sk-shade::after {
+  filter: url(#sk-wobble-2);
   left: calc(var(--sk-pad) * -1);
   right: calc(var(--sk-pad) * -1);
   bottom: calc(var(--sk-pad) * -1);

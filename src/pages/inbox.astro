@@ -1,0 +1,177 @@
+---
+// the owner's inbox: private messages from /messages, comments automod held for
+// review, and recent live comments to hide. unlisted and password-protected
+// (OWNER_PASSWORD, src/server/owner.ts). signing in here also marks the owner's
+// comments on every page as theirs.
+//
+// every action is a plain form post back to this page, answered with a redirect,
+// so it works without javascript and a refresh never repeats one. the cookie is
+// samesite=lax, so another site's form can't post here as the owner.
+import Default from "../layouts/Default.astro";
+import { RECENT_LIMIT, applyInboxAction, loadInbox, type Inbox } from "../server/inbox";
+import { INBOX_PATH, OWNER_COOKIE, OWNER_MAX_AGE_S, isOwner, ownerGate } from "../server/owner";
+import "../styles/comments.css";
+import "../styles/inbox.css";
+
+export const prerender = false;
+
+Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
+Astro.response.headers.set("Cache-Control", "private, no-store");
+
+// path "/" so /api/comments sees it on every page.
+const cookieOptions = { path: "/", httpOnly: true, secure: true, sameSite: "lax" } as const;
+let error = "";
+
+const signedIn = await isOwner(Astro.request);
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData().catch(() => null);
+  const action = String(form?.get("action") ?? "");
+
+  if (action === "login") {
+    const password = String(form?.get("password") ?? "");
+    const session = (await ownerGate.passwordMatches(password)) ? await ownerGate.newSession() : null;
+    if (session) {
+      Astro.cookies.set(OWNER_COOKIE, session, { ...cookieOptions, maxAge: OWNER_MAX_AGE_S });
+      return Astro.redirect(INBOX_PATH, 303);
+    }
+    // a pause on every wrong guess slows down anyone trying passwords in bulk
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    Astro.response.status = 401;
+    error = "Wrong password.";
+  } else if (!signedIn) {
+    Astro.response.status = 401;
+  } else if (action === "logout") {
+    Astro.cookies.delete(OWNER_COOKIE, cookieOptions);
+    return Astro.redirect(INBOX_PATH, 303);
+  } else {
+    await applyInboxAction(action, form?.get("id"));
+    // back to the section the button was in
+    const anchor = action.startsWith("message-") ? "#inbox-messages" : action === "comment-hide" ? "#inbox-recent" : "#held";
+    return Astro.redirect(INBOX_PATH + anchor, 303);
+  }
+}
+
+const { messages, held, recent }: Inbox = signedIn ? await loadInbox() : { messages: [], held: [], recent: [] };
+
+const unread = messages.filter((m) => !m.is_read).length;
+// utc on the server; the script below swaps in the reader's local time.
+const when = (iso: string) =>
+  new Date(iso).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }) + " UTC";
+---
+<Default title="Inbox">
+{signedIn ? (
+  <div class="inbox">
+    <div class="inbox-head">
+      <h1 class="page-title">Inbox</h1>
+      <form method="post">
+        <button class="ink-button sketch-lite" type="submit" name="action" value="logout">Sign out</button>
+      </form>
+    </div>
+    <p class="lede">Signed in as the owner. Your comments on any page now carry the owner mark.</p>
+
+    <section aria-labelledby="inbox-messages">
+      <h2 id="inbox-messages">Private messages {unread > 0 && <span class="inbox-count">{unread} unread</span>}</h2>
+      {messages.length === 0 && <p class="inbox-empty">No messages yet.</p>}
+      <ul class="inbox-list">
+        {messages.map((m) => (
+          <li class:list={["inbox-item sketch-lite", { "is-unread": !m.is_read, "is-flagged": m.flag_reason }]}>
+            <div class="inbox-meta">
+              <strong>{m.name}</strong>
+              {m.contact && <span> · reply to <span class="inbox-contact">{m.contact}</span></span>}
+              <span> · <time datetime={m.created_at}>{when(m.created_at)}</time></span>
+              {m.flag_reason && <span class="inbox-flag">automod: {m.flag_reason}</span>}
+            </div>
+            {m.flag_reason ? (
+              <details class="inbox-fold">
+                <summary>Show message</summary>
+                <p class="inbox-body">{m.body}</p>
+              </details>
+            ) : (
+              <p class="inbox-body">{m.body}</p>
+            )}
+            <form method="post" class="inbox-actions">
+              <input type="hidden" name="id" value={m.id}>
+              {m.is_read
+                ? <button class="ink-button sketch-lite" name="action" value="message-unread">Mark unread</button>
+                : <button class="ink-button sketch-lite" name="action" value="message-read">Mark read</button>}
+              <button class="ink-button sketch-lite" name="action" value="message-delete">Delete</button>
+            </form>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section aria-labelledby="held">
+      <h2 id="held">Held for review {held.length > 0 && <span class="inbox-count">{held.length}</span>}</h2>
+      <p class="inbox-note">Comments automod kept off the site. Approve to publish, or delete.</p>
+      {held.length === 0 && <p class="inbox-empty">Nothing waiting.</p>}
+      <ul class="inbox-list">
+        {held.map((c) => (
+          <li class="inbox-item sketch-lite is-flagged">
+            <div class="inbox-meta">
+              <strong>{c.name}</strong>
+              <span> on <a href={c.page + "#comments"}>{c.page}</a></span>
+              <span> · <time datetime={c.created_at}>{when(c.created_at)}</time></span>
+              <span class="inbox-flag">automod: {c.flag_reason}</span>
+            </div>
+            <details class="inbox-fold">
+              <summary>Show comment</summary>
+              <p class="inbox-body">{c.body}</p>
+            </details>
+            <form method="post" class="inbox-actions">
+              <input type="hidden" name="id" value={c.id}>
+              <button class="ink-button sketch-lite" name="action" value="comment-approve">Approve</button>
+              <button class="ink-button sketch-lite" name="action" value="comment-delete">Delete</button>
+            </form>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section aria-labelledby="inbox-recent">
+      <h2 id="inbox-recent">Recent live comments</h2>
+      <p class="inbox-note">The latest {RECENT_LIMIT} across the site. Hide takes one down without deleting it.</p>
+      {recent.length === 0 && <p class="inbox-empty">No comments yet.</p>}
+      <ul class="inbox-list">
+        {recent.map((c) => (
+          <li class="inbox-item sketch-lite">
+            <div class="inbox-meta">
+              <strong>{c.name}</strong>
+              {c.is_owner === 1 && <span class="comment-badge">owner</span>}
+              <span> on <a href={c.page + "#comments"}>{c.page}</a></span>
+              <span> · <time datetime={c.created_at}>{when(c.created_at)}</time></span>
+            </div>
+            <p class="inbox-body">{c.body}</p>
+            <form method="post" class="inbox-actions">
+              <input type="hidden" name="id" value={c.id}>
+              <button class="ink-button sketch-lite" name="action" value="comment-hide">Hide</button>
+            </form>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+) : (
+  <>
+    <h1 class="page-title">Inbox</h1>
+    <p>Only the owner can read this page.</p>
+    <form method="post" class="inbox-login">
+      <input type="hidden" name="action" value="login">
+      <label>
+        Password
+        <input class="ink-field" type="password" name="password" autocomplete="current-password" required autofocus
+               aria-invalid={error ? "true" : undefined} aria-describedby={error ? "inbox-error" : undefined}>
+      </label>
+      {error && <p class="inbox-error" id="inbox-error" role="alert">{error}</p>}
+      <button class="ink-button sketch-lite" type="submit">Sign in</button>
+    </form>
+  </>
+)}
+</Default>
+
+<script>
+  for (const time of document.querySelectorAll<HTMLTimeElement>(".inbox time[datetime]")) {
+    time.textContent = new Date(time.dateTime).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  }
+</script>

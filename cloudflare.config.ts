@@ -8,6 +8,10 @@ export default defineConfig({
     assets: {
       // unknown paths get src/pages/404.astro
       notFoundHandling: "404-page",
+      // with 404-page handling, a browser navigation (Sec-Fetch-Mode: navigate) to a
+      // path with no asset gets 404.html without the worker ever running. pages
+      // rendered per request must say so here, or browsers can't reach them.
+      runWorkerFirst: ["/inbox"],
     },
     env: {
       DB: bindings.d1({
@@ -20,12 +24,20 @@ export default defineConfig({
       // discord webhook pinged per new comment (src/server/discord.ts)
       // set TURNSTILE_SECRET; omit from .dev.vars to skip notificatoins
       DISCORD_WEBHOOK_URL: bindings.secret(),
+      // discord webhook for private messages, so they land in their own channel.
+      // unset: they go to DISCORD_WEBHOOK_URL with the comments.
+      DISCORD_MESSAGES_WEBHOOK_URL: bindings.secret(),
       // bearer token the anki add-on (anki-addon/) sends to POST /api/anki.
       // unset: the route refuses every push.
       ANKI_TOKEN: bindings.secret(),
-      // password for the unlisted page at /howdidyoufindthis (src/server/hidden-page.ts).
-      // unset: the page refuses every password. changing it signs everyone out.
-      HIDDEN_PAGE_PASSWORD: bindings.secret(),
+      // password the owner signs in with at /inbox (src/server/owner.ts): reads private
+      // messages, reviews held comments, and marks their own comments as the owner's.
+      // unset: the inbox refuses every password. changing it signs the owner out.
+      OWNER_PASSWORD: bindings.secret(),
+      // workers ai, for automod on comments and messages (src/server/moderation.ts).
+      // no local simulation exists: in dev it calls the real model on your account,
+      // so `npx cf auth login` first, or every comment is held for review.
+      AI: bindings.ai({ dev: { remote: true } }),
     },
   },
 });

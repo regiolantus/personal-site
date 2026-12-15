@@ -7,8 +7,11 @@ export interface TestEnv {
   DB: TestD1Database;
   TURNSTILE_SECRET?: string;
   DISCORD_WEBHOOK_URL?: string;
+  DISCORD_MESSAGES_WEBHOOK_URL?: string;
   ANKI_TOKEN?: string;
-  HIDDEN_PAGE_PASSWORD?: string;
+  OWNER_PASSWORD?: string;
+  /** workers ai; tests that post comments give a fake (test/helpers/ai.ts). */
+  AI?: { run(model: string, input: unknown): Promise<unknown> };
 }
 
 interface WorkersState {

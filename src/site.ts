@@ -1,4 +1,11 @@
 export const siteTitle = "regiolantus";
+/** the name the owner's comments go under, and that private messages are addressed to. */
+export const ownerName = "Regi";
+/**
+ * names only the signed-in owner may comment as, compared lowercase with
+ * everything but letters and digits removed ("Regi!", "r e g i" both match).
+ */
+export const reservedNames = ["regi", "regiolantus"];
 /** where the site is served in production. */
 export const siteUrl = "https://site.regiolantus.workers.dev";
 
