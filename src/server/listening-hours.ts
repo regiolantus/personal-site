@@ -17,7 +17,7 @@ export const WINDOW_HOURS = 365 * 24;
  * matters on the workers free plan's cpu limit; ~250 is about two weeks of listening.
  */
 const PAGE = 250;
-/** api calls one sync may make; listenbrainz allows 30 per 10 seconds. */
+/** api calls one sync may make; listenbrainz paces them a second apart (src/server/listenbrainz.ts). */
 const MAX_PAGES = 4;
 /** gap between syncs once the year is counted. */
 const SYNC_EVERY_MS = 15 * 60_000;
@@ -98,6 +98,37 @@ export async function readArtists(limit: number): Promise<ArtistTally> {
     ms: t?.ms ?? 0,
     timed: t?.timed ?? 0,
   };
+}
+
+export interface ArtistPeriod {
+  /** the window: the last `days` utc days, and today so far. */
+  days: number;
+  /** distinct artists in it. */
+  artists: number;
+  /** the most listened artists in it, most first. */
+  top: { name: string; listens: number }[];
+}
+
+/** top artists for each shorter window, in one round trip; windows past the year's are cut to it. */
+export async function readArtistPeriods(periods: number[], limit: number): Promise<ArtistPeriod[]> {
+  if (periods.length === 0) return [];
+  const today = Math.floor(Date.now() / 1000 / DAY_S);
+  const statements = periods.flatMap((days) => {
+    const since = today - Math.min(days, WINDOW_HOURS / 24);
+    return [
+      env.DB.prepare(
+        `SELECT artist, SUM(listens) AS listens FROM listen_artist_days WHERE day >= ?
+         GROUP BY artist ORDER BY listens DESC, artist LIMIT ?`
+      ).bind(since, limit),
+      env.DB.prepare(`SELECT COUNT(DISTINCT artist) AS artists FROM listen_artist_days WHERE day >= ?`).bind(since),
+    ];
+  });
+  const results = await env.DB.batch<{ artist: string; listens: number } | { artists: number }>(statements);
+  return periods.map((days, i) => ({
+    days,
+    top: (results[2 * i].results as { artist: string; listens: number }[]).map((r) => ({ name: r.artist, listens: r.listens })),
+    artists: (results[2 * i + 1].results[0] as { artists: number } | undefined)?.artists ?? 0,
+  }));
 }
 
 // one sync per isolate at a time; the D1 claim in sync() covers the rest.

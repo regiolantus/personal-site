@@ -13,6 +13,8 @@ export default defineConfig({
   define: {
     // replaced at build time by astro.config.ts; any id will do here.
     __D1_DATABASE_ID__: JSON.stringify("00000000-test-d1-id"),
+    // no pause between listenbrainz calls; test/server/pacer.test.ts covers the pacing.
+    __LB_MIN_GAP_MS__: "0",
   },
   test: {
     // west of utc, so code that reads a calendar date as local time shows the

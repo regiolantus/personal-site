@@ -17,6 +17,8 @@ export default defineConfig({
     define: {
       // D1 id from cloudflare.config.ts, for `cf d1` commands in src/server/discord.ts
       __D1_DATABASE_ID__: JSON.stringify(cloudflareConfig.worker.env.DB.id),
+      // listenbrainz asks for at most one call a second (src/server/listenbrainz.ts).
+      __LB_MIN_GAP_MS__: "1000",
     },
   },
 });

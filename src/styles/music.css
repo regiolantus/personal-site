@@ -159,6 +159,203 @@
   opacity: 0.7;
 }
 
+/* taste comparison (src/components/TasteCompare.astro): a username form, then
+   a match score, three short artist lists and a link to the result */
+.music-page .ms-card.taste,
+.music-page .ms-card.guitar-cover {
+  margin: 1.5rem 0;
+}
+
+.taste-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0.25rem 0 0;
+}
+
+.taste-form label {
+  font-weight: 500;
+}
+
+.taste-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.taste-row input {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.taste-status {
+  margin: 0.6rem 0 0;
+  color: var(--ink-soft);
+}
+
+.taste-status:empty,
+.taste-result[hidden],
+.taste-list[hidden],
+.taste-copy[hidden] {
+  display: none;
+}
+
+.taste-score {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.15rem 0.75rem;
+  margin: 1rem 0 0;
+}
+
+.taste-percent {
+  font-size: 2.4rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--petal-ink);
+}
+
+.taste-label {
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+/* the score as a bar under the number, the bars' one hue */
+.taste-score::after {
+  content: "";
+  grid-column: 1 / -1;
+  height: 10px;
+  margin-top: 0.4rem;
+  border-radius: 0 4px 4px 0;
+  background: linear-gradient(to right, var(--ms-bar) var(--score, 0%), var(--ms-track) 0);
+}
+
+.taste-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1rem 1.25rem;
+  margin: 0.5rem 0 0;
+}
+
+/* grid and flex items keep their content's width unless told; long names must give way */
+.taste-list {
+  min-width: 0;
+}
+
+.taste-list h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.taste-hint {
+  margin: 0.1rem 0 0.4rem;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.taste-list ol {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.taste-list li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0.2rem 0.5rem;
+  border-radius: 5px 3px 6px 4px / 4px 6px 3px 5px;
+  background: var(--ms-track);
+}
+
+.taste-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.taste-count {
+  flex: none;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+/* the link, then the copy button on its own line under it */
+.taste-share {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin: 1rem 0 0;
+}
+
+/* guitar cover (src/components/GuitarCover.astro): a 16:9 still with a play
+   button, swapped for the player on click */
+.gc-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 6px 4px 7px 5px / 5px 7px 4px 6px;
+  background: var(--ink);
+}
+
+.gc-frame iframe,
+.gc-play,
+.gc-play img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* youtube's still is 4:3 with black bars; cover crops youtube's, and the
+   slight zoom the thin ones filmed into the video itself */
+.gc-play img {
+  max-width: none;
+  object-fit: cover;
+  scale: 1.1;
+}
+
+.gc-button {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 3.2rem;
+  border-radius: 14px 11px 15px 12px / 12px 15px 11px 14px;
+  background: var(--petal-ink);
+  color: #fff;
+  font-size: 1.4rem;
+  translate: -50% -50%;
+  transition: scale 0.15s ease;
+}
+
+.gc-play:hover .gc-button,
+.gc-play:focus-visible .gc-button {
+  scale: 1.08;
+}
+
+.gc-play:focus-visible {
+  outline: 3px solid var(--petal-ink);
+  outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gc-button {
+    transition: none;
+  }
+}
+
 /* the page: every card one width, the punchcard's (760px inside its padding) */
 .music-page {
   max-width: calc(760px + 2rem);
@@ -183,10 +380,65 @@
   max-width: none;
 }
 
+/* wide screens: the last.fm chart moves out of the column of cards into one
+   on the right, level with the first card, and stays in view while the page
+   scrolls, like the protein on /about. narrower screens keep it last. */
+@media (min-width: 1400px) {
+  .music-page {
+    display: grid;
+    grid-template-columns: minmax(0, calc(760px + 2rem)) minmax(300px, 460px);
+    column-gap: 3rem;
+    max-width: none;
+  }
+
+  .music-page > * {
+    grid-column: 1;
+  }
+
+  /* starts on the third row (title, lede, then the stats) and spans every row
+     the cards fill (well under 50), so it can travel their full height */
+  .music-page > div.lfm-chart {
+    grid-column: 2;
+    grid-row: 3 / span 50;
+    align-self: start;
+    position: sticky;
+    top: 2rem;
+  }
+}
+
+/* top artists: the heading and the period menu share a line */
+.ms-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ms-period {
+  display: block;
+}
+
+.ms-period[hidden] {
+  display: none;
+}
+
+.ms-period select {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
 @media (forced-colors: active) {
   .ms-bar,
   .ms-col-bar {
     forced-color-adjust: none;
     background: CanvasText;
+  }
+
+  .taste-score::after {
+    forced-color-adjust: none;
+    background: linear-gradient(to right, CanvasText var(--score, 0%), Canvas 0);
+    outline: 1px solid CanvasText;
   }
 }

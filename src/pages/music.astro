@@ -1,12 +1,15 @@
 ---
 // music stats: a year of listenbrainz listens in numbers, top artists, month by
-// month and by hour, then last.fm's weekly chart (updated by
-// .github/workflows/lastfm-chart.yml).
+// month and by hour, a taste comparison with the visitor, my guitar cover, then
+// last.fm's weekly chart (updated by .github/workflows/lastfm-chart.yml).
 import Default from "../layouts/Default.astro";
 import MusicStats from "../components/MusicStats.astro";
 import Sketch from "../components/Sketch.astro";
 import ListeningHours from "../components/ListeningHours.astro";
+import TasteCompare from "../components/TasteCompare.astro";
+import GuitarCover from "../components/GuitarCover.astro";
 import { LISTENBRAINZ_PROFILE } from "../server/listenbrainz";
+import { AOTY_PROFILE } from "../data/socials";
 import "../styles/music.css";
 ---
 <Default title="Music">
@@ -14,10 +17,13 @@ import "../styles/music.css";
   <h1 class="page-title">Music</h1>
   <p class="lede">
     A year of what I listen to, counted from my <a href={LISTENBRAINZ_PROFILE} target="_blank" rel="noopener">ListenBrainz</a> scrobbles.
+    What I think of the albums lives on <a href={AOTY_PROFILE} target="_blank" rel="noopener">Album of the Year</a>.
   </p>
 
   <MusicStats />
   <ListeningHours sheet />
+  <TasteCompare />
+  <GuitarCover />
 
   <div class="lfm-chart sketch">
     <Sketch />

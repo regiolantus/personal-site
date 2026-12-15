@@ -201,16 +201,17 @@ describe("GET /api/now-playing", () => {
     const errors = quietErrors();
     const starterFetches = cancellable();
     net.on(PLAYING, starterFetches.handler);
-    net.on(LISTENS, starterFetches.handler);
     net.on(SEARCH, { data: [] });
     const { GET } = await import("../../src/pages/api/now-playing");
 
     const starter = call(GET, "/api/now-playing");
     const joiners = [call(GET, "/api/now-playing"), call(GET, "/api/now-playing")];
-    await vi.waitFor(() => expect(net.calls(LISTENS)).toHaveLength(1));
+    await vi.waitFor(() => expect(net.calls(PLAYING)).toHaveLength(1));
 
+    // the starter's request is gone, so its next fetch fails too; the retry's succeed.
+    let listens = 0;
     net.on(PLAYING, { payload: { listens: [] } });
-    net.on(LISTENS, () => json(lbListen()));
+    net.on(LISTENS, () => (++listens === 1 ? Promise.reject(new Error("Network connection lost.")) : json(lbListen())));
     starterFetches.cancel();
 
     // nobody is left to read the starter's answer; the others get the song.

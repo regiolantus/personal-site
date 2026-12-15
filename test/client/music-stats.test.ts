@@ -33,6 +33,10 @@ function stats(extra: Partial<MusicStatsResponse> = {}): MusicStatsResponse {
       { name: "Radiohead", listens: 200 },
     ],
     artists: 1_204,
+    artistPeriods: [
+      { days: 7, artists: 40, top: [{ name: "Zutomayo", listens: 90 }] },
+      { days: 30, artists: 0, top: [] },
+    ],
     allTime: { listens: 222_448, since: "2018-12-14" },
     ...extra,
   };
@@ -114,6 +118,43 @@ describe("the music stats", () => {
     expect(tip.textContent).toBe("June 2026: 4,000 listens");
     $(".ms-cols").dispatchEvent(new Event("pointerleave"));
     expect(tip.hidden).toBe(true);
+  });
+
+  it("offers the shorter periods and the year in a menu, the year chosen", async () => {
+    await start(json(stats()));
+    const select = $<HTMLSelectElement>(".ms-period select");
+    expect($(".ms-period").hidden).toBe(false);
+    expect([...select.options].map((o) => o.text)).toEqual(["Last 7 days", "Last 30 days", "Last year"]);
+    expect(select.selectedOptions[0].text).toBe("Last year");
+    expect($(".ms-artists .ms-sub").textContent).toBe("Out of 1,204 artists in the last year");
+  });
+
+  it("redraws the artists for the period picked", async () => {
+    await start(json(stats()));
+    const select = $<HTMLSelectElement>(".ms-period select");
+    select.value = "0";
+    select.dispatchEvent(new Event("change"));
+    expect($(".ms-artists .ms-sub").textContent).toBe("Out of 40 artists in the last 7 days");
+    expect([...root()!.querySelectorAll(".ms-name")].map((n) => n.textContent)).toEqual(["Zutomayo"]);
+
+    select.value = "1";
+    select.dispatchEvent(new Event("change"));
+    expect($(".ms-artists .ms-sub").textContent).toBe("No listens in the last 30 days");
+    expect(root()!.querySelectorAll(".ms-bar-row")).toHaveLength(0);
+
+    select.value = "2";
+    select.dispatchEvent(new Event("change"));
+    expect(root()!.querySelectorAll(".ms-bar-row")).toHaveLength(2);
+  });
+
+  it("reads longer periods in months, and a young tally's year by its start", async () => {
+    await start(json(stats({ fullYear: false, artistPeriods: [{ days: 180, artists: 1, top: [{ name: "A", listens: 1 }] }] })));
+    expect([...$<HTMLSelectElement>(".ms-period select").options].map((o) => o.text)).toEqual(["Last 6 months", "Since Jun 15"]);
+  });
+
+  it("hides the menu with no shorter periods", async () => {
+    await start(json(stats({ artistPeriods: [] })));
+    expect($(".ms-period").hidden).toBe(true);
   });
 
   it("drops the artists card when it has none", async () => {

@@ -50,8 +50,13 @@
 }
 
 .hm-status i {
-  font-size: 0.95rem;
+  font-size: 1.15rem;
   color: var(--hm-accent);
+}
+
+/* brand glyphs sit small in their box; a step up evens them with the rest */
+.hm-status i.fa-brands {
+  font-size: 1.35rem;
 }
 
 .hm-total {

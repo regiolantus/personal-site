@@ -1,10 +1,37 @@
-// latest listen, pages of listens, and the listen count, from listenbrainz. public api, no token needed to read.
-// docs: https://listenbrainz.readthedocs.io/en/latest/users/api/core.html
+// latest listen, pages of listens, and the listen count, from listenbrainz, and
+// any user's top artists for the taste comparison. public api, no token needed
+// to read. docs: https://listenbrainz.readthedocs.io/en/latest/users/api/core.html
+//
+// listenbrainz asks every app for at most one call a second and a user agent
+// naming it ("Rate limiting" and "User-agent" in the api docs); apps that don't
+// may be blocked without notice. every call here goes through one pacer, so a
+// worker isolate never calls faster than that, and waits out a spent window.
+import { userAgent } from "../site";
+import { createPacer, PacerBusy } from "./pacer";
 
 export const LISTENBRAINZ_USER = "regiolantus";
 export const LISTENBRAINZ_PROFILE = `https://listenbrainz.org/user/${LISTENBRAINZ_USER}/`;
 
-const API = `https://api.listenbrainz.org/1/user/${LISTENBRAINZ_USER}`;
+const ROOT = "https://api.listenbrainz.org/1";
+const API = `${ROOT}/user/${LISTENBRAINZ_USER}`;
+
+// 1000 in the site (astro.config.ts), 0 in tests (vitest.config.ts).
+declare const __LB_MIN_GAP_MS__: number;
+const pacer = createPacer(__LB_MIN_GAP_MS__);
+/** longest a call waits for its slot before giving up; keeps a visitor's request from hanging. */
+const MAX_WAIT_MS = 5_000;
+
+/** why a listenbrainz call failed, for callers that tell people. */
+export type ListenBrainzFailure = "not-found" | "no-stats" | "rate-limited" | "blocked" | "failed";
+
+export class ListenBrainzError extends Error {
+  constructor(
+    readonly kind: ListenBrainzFailure,
+    message: string
+  ) {
+    super(message);
+  }
+}
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DEEZER_TRACK = /^https:\/\/(?:www\.)?deezer\.com\/(?:[a-z]{2}\/)?track\/(\d+)/;
 
@@ -57,18 +84,22 @@ interface LbPayload {
  * throws only when neither endpoint answers.
  */
 export async function fetchLatestListen(): Promise<Listen | null> {
-  const [playing, recent] = await Promise.allSettled([
-    getListens("/playing-now"),
-    getListens("/listens?count=1"),
-  ]);
-  if (playing.status === "rejected" && recent.status === "rejected") {
-    throw new Error(`listenbrainz unreachable: ${reason(playing.reason)}; ${reason(recent.reason)}`);
+  // one after the other, as the rate limit asks; the last listen only when nothing plays.
+  let playingError: unknown = null;
+  try {
+    const [now] = await getListens("/playing-now");
+    if (now) return toListen(now);
+  } catch (err) {
+    playingError = err;
   }
-
-  const listen =
-    (playing.status === "fulfilled" ? playing.value[0] : undefined) ??
-    (recent.status === "fulfilled" ? recent.value[0] : undefined);
-  return listen ? toListen(listen) : null;
+  try {
+    const [last] = await getListens("/listens?count=1");
+    return last ? toListen(last) : null;
+  } catch (err) {
+    if (playingError) throw new Error(`listenbrainz unreachable: ${reason(playingError)}; ${reason(err)}`);
+    // nothing playing, and the last listen didn't load: as good as no listens.
+    return null;
+  }
 }
 
 /** the api's largest page. */
@@ -129,15 +160,61 @@ async function getPayload(path: string): Promise<LbPayload> {
 }
 
 async function getJson(path: string): Promise<unknown> {
-  const res = await fetch(API + path, { headers: { "User-Agent": "personal-site" } });
-  if (!res.ok) {
-    // 429: listenbrainz limits each ip, and workers share their outgoing ips.
-    const reset = res.headers.get("X-RateLimit-Reset-In");
-    const limited = res.status === 429 && reset ? ` (rate limited, resets in ${reset}s)` : "";
-    throw new Error(`listenbrainz ${path} error ${res.status}${limited}`);
-  }
+  const res = await call(API + path);
+  if (!res.ok) throw new ListenBrainzError(res.status === 404 ? "not-found" : "failed", `listenbrainz ${path} error ${res.status}`);
   const data = (await res.json()) as { payload?: unknown };
   return data.payload ?? {};
+}
+
+/** listenbrainz's largest page of stats. */
+export const MAX_STATS_PER_PAGE = 1000;
+
+/**
+ * anyone's all-time top artists, most listened first. throws a
+ * ListenBrainzError: not-found for no such user, no-stats when listenbrainz
+ * has not worked theirs out yet.
+ */
+export async function fetchTopArtists(user: string): Promise<{ name: string; listens: number }[]> {
+  const res = await call(`${ROOT}/stats/user/${encodeURIComponent(user)}/artists?range=all_time&count=${MAX_STATS_PER_PAGE}`);
+  if (res.status === 204) throw new ListenBrainzError("no-stats", `listenbrainz has no stats for ${user} yet`);
+  if (res.status === 404) throw new ListenBrainzError("not-found", `no listenbrainz user ${user}`);
+  if (!res.ok) throw new ListenBrainzError("failed", `listenbrainz stats for ${user} error ${res.status}`);
+  const data = (await res.json()) as { payload?: { artists?: { artist_name?: unknown; listen_count?: unknown }[] } };
+  const artists: { name: string; listens: number }[] = [];
+  for (const a of data.payload?.artists ?? []) {
+    if (typeof a.artist_name === "string" && typeof a.listen_count === "number" && a.listen_count > 0) {
+      artists.push({ name: a.artist_name.slice(0, MAX_ARTIST), listens: a.listen_count });
+    }
+  }
+  return artists;
+}
+
+/**
+ * one paced call. throws a ListenBrainzError when listenbrainz limits or
+ * blocks the worker, or the slot is too far off; other statuses are the caller's.
+ */
+async function call(url: string): Promise<Response> {
+  try {
+    await pacer.slot(MAX_WAIT_MS);
+  } catch (err) {
+    if (err instanceof PacerBusy) throw new ListenBrainzError("rate-limited", `listenbrainz: ${err.message}`);
+    throw err;
+  }
+  const res = await fetch(url, { headers: { "User-Agent": userAgent, Accept: "application/json" } });
+
+  // a spent window: hold every call until listenbrainz says it resets.
+  const resetIn = Number(res.headers.get("X-RateLimit-Reset-In"));
+  const spent = res.status === 429 || res.headers.get("X-RateLimit-Remaining") === "0";
+  if (spent && Number.isFinite(resetIn) && resetIn > 0) pacer.holdUntil(Date.now() + resetIn * 1000);
+  if (res.status === 429) {
+    throw new ListenBrainzError("rate-limited", `listenbrainz rate limited${resetIn > 0 ? `, resets in ${resetIn}s` : ""}`);
+  }
+
+  // its bot check answers 200 with a "verifying your browser" page instead of json.
+  if (res.ok && res.status !== 204 && !(res.headers.get("Content-Type") ?? "").includes("json")) {
+    throw new ListenBrainzError("blocked", `listenbrainz sent ${res.headers.get("Content-Type") ?? "no content type"}, not json: likely its bot check`);
+  }
+  return res;
 }
 
 /** musicbrainz's name for the first artist, else the scrobbler's first, else its credit line. */
