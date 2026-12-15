@@ -1,5 +1,4 @@
 export const siteTitle = "regiolantus";
-export const siteDescription = "Personal site";
 /** where the site is served in production. */
 export const siteUrl = "https://site.regiolantus.workers.dev";
 
