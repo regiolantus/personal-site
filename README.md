@@ -1,4 +1,4 @@
-# regiolantus.github.io
+# personal website
 
 personal site built with [astro](https://astro.build) deployed to cloudflare workers.
 pages prerender to static html and `src/pages/api/*` runs on the worker per request.

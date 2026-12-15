@@ -8,6 +8,18 @@ export const siteUrl = "https://site.regiolantus.workers.dev";
  * requires ("app/version ( contact-url )"); requests without one may be blocked.
  */
 export const userAgent = `regiolantus-personal-site/1.0 ( ${siteUrl} )`;
+/** shown under the title in search results and link previews (discord, slack...). */
+export const siteDescription =
+  "This is Regi's personal site, where I share what I've been up to recently.";
+
+/** link preview image, 1200x630. source and rebuild steps: scripts/og-image.html. */
+export const siteImage = {
+  // discord caches preview images by url: bump ?v whenever og.jpg changes
+  path: "/assets/images/og.jpg?v=2",
+  width: 1200,
+  height: 630,
+  alt: "regiolantus, my corner of the internet: a paper note over an illustrated tree, sky and stone steps",
+};
 
 /** cloudflare's always-pass turnstile test key, for local dev (npm run dev). */
 // pairs with test secret 1x0000000000000000000000000000000AA in .dev.vars.

@@ -5,6 +5,8 @@ import cloudflareConfig from "./cloudflare.config.ts";
 // pages prerender to static html by default. anything with `export const prerender = false`
 // (e.g. src/pages/api/comments.ts) runs on the worker per request
 export default defineConfig({
+  // production url: absolute links in <head> (canonical, link preview image) need it
+  site: "https://site.regiolantus.workers.dev",
   adapter: cloudflare({
     // build-time images only, so no cloudflare images binding
     imageService: "compile",

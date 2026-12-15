@@ -229,11 +229,12 @@ h2 {
   transform: translateY(-4px);
 }
 
-.socials img {
+/* sized and placed like font awesome's own svg icons: a 1em box whose
+   bottom sits 0.125em under the baseline, filled with the link color. */
+.socials svg {
   height: 1em;
   width: 1em;
-  object-fit: contain;
-  vertical-align: middle;
-  filter: invert(1);
+  vertical-align: -0.125em;
+  fill: currentColor;
 }
 
