@@ -44,31 +44,113 @@
   pointer-events: none;
 }
 
-.sk > span {
+/* the wobble filters run only on thin strips along the edges, never on a
+   whole panel: safari renders a filtered layer in tiles, and on a tall panel
+   (the taste comparison on a phone) whole bands of it went missing. each strip
+   is padded by --sk-pad, room for its line to wobble without being cut. */
+.sk {
+  --sk-pad: 6px;
+  /* how far the filtered paper edge reaches in */
+  --sk-edge: 14px;
+}
+
+.sk-fill,
+.sk-ink,
+.sk-shade,
+.sk > span > span {
   position: absolute;
 }
 
-/* tucked inside the ink, so the paper never shows past a wobbling line */
+.sk > span > span {
+  inset: 0;
+}
+
+.sk-fill::before,
+.sk-fill::after,
+.sk-fill > span::before,
+.sk-fill > span::after,
+.sk-ink::before,
+.sk-ink::after,
+.sk-ink > span::before,
+.sk-ink > span::after,
+.sk-shade::before,
+.sk-shade::after {
+  content: "";
+  position: absolute;
+}
+
+/* the sheet, tucked inside the ink, so the paper never shows past a wobbling
+   line: plain paper in the middle, and a wobbling strip of paper along each
+   edge that covers the middle's straight border. */
 .sk-fill {
   inset: 2px;
-  background: var(--paper);
+  background: linear-gradient(var(--paper) 0 0) center / calc(100% - 12px) calc(100% - 12px) no-repeat;
+}
+
+.sk-fill::before,
+.sk-fill::after,
+.sk-fill > span::before,
+.sk-fill > span::after {
+  background: linear-gradient(var(--paper) 0 0) center / calc(100% - 2 * var(--sk-pad)) calc(100% - 2 * var(--sk-pad)) no-repeat;
   filter: url(#sk-wobble);
 }
 
-/* the ink rectangle, drawn as four lines on one layer: the box reaches
-   --sk-over past the panel on every side and each line runs its full length,
-   so every corner overshoots. the second pass is thinner, fainter, and shifted. */
-.sk-ink,
-.sketch-lite::after {
+.sk-fill::before,
+.sk-fill::after {
+  left: calc(var(--sk-pad) * -1);
+  right: calc(var(--sk-pad) * -1);
+  height: calc(var(--sk-edge) + 2 * var(--sk-pad));
+}
+
+.sk-fill::before { top: calc(var(--sk-pad) * -1); }
+.sk-fill::after { bottom: calc(var(--sk-pad) * -1); }
+
+.sk-fill > span::before,
+.sk-fill > span::after {
+  top: calc(var(--sk-pad) * -1);
+  bottom: calc(var(--sk-pad) * -1);
+  width: calc(var(--sk-edge) + 2 * var(--sk-pad));
+}
+
+.sk-fill > span::before { left: calc(var(--sk-pad) * -1); }
+.sk-fill > span::after { right: calc(var(--sk-pad) * -1); }
+
+/* the ink rectangle, four lines: the box reaches --sk-over past the panel on
+   every side and each line runs its full length, so every corner overshoots.
+   the top and bottom lines are the box's own ::before and ::after, the sides
+   its inner span's. the second pass is thinner, fainter, and shifted. */
+.sk-ink {
   inset: calc(var(--sk-over) * -1);
-  background:
-    linear-gradient(var(--sk-ink) 0 0) 0 var(--sk-over) / 100% var(--sk-line),
-    linear-gradient(var(--sk-ink) 0 0) 0 calc(100% - var(--sk-over)) / 100% var(--sk-line),
-    linear-gradient(var(--sk-ink) 0 0) var(--sk-over) 0 / var(--sk-line) 100%,
-    linear-gradient(var(--sk-ink) 0 0) calc(100% - var(--sk-over)) 0 / var(--sk-line) 100%;
-  background-repeat: no-repeat;
+}
+
+.sk-ink::before,
+.sk-ink::after,
+.sk-ink > span::before,
+.sk-ink > span::after {
   filter: url(#sk-wobble);
 }
+
+.sk-ink::before,
+.sk-ink::after {
+  left: 0;
+  right: 0;
+  height: calc(var(--sk-line) + 2 * var(--sk-pad));
+  background: linear-gradient(var(--sk-ink) 0 0) center / 100% var(--sk-line) no-repeat;
+}
+
+.sk-ink::before { top: calc(var(--sk-over) - var(--sk-pad)); }
+.sk-ink::after { bottom: calc(var(--sk-over) - var(--sk-pad)); }
+
+.sk-ink > span::before,
+.sk-ink > span::after {
+  top: 0;
+  bottom: 0;
+  width: calc(var(--sk-line) + 2 * var(--sk-pad));
+  background: linear-gradient(var(--sk-ink) 0 0) center / var(--sk-line) 100% no-repeat;
+}
+
+.sk-ink > span::before { left: calc(var(--sk-over) - var(--sk-pad)); }
+.sk-ink > span::after { right: calc(var(--sk-over) - var(--sk-pad)); }
 
 .sk-ink.sk-again {
   --sk-line: 1.5px;
@@ -78,19 +160,60 @@
     calc(var(--sk-over) * -1 + 2px)
     calc(var(--sk-over) * -1 - 3px);
   opacity: 0.6;
+}
+
+.sk-again::before,
+.sk-again::after,
+.sk-again > span::before,
+.sk-again > span::after {
   filter: url(#sk-wobble-2);
 }
 
-/* the shade: pencil hatching, dropped down and a little to the right */
+/* the shade: pencil hatching, dropped down and a little to the right. only
+   the strips that show past the sheet are drawn: one down the right side, one
+   along the bottom. both lay the hatching out over the whole shade (a size
+   container), so its lines run on across the two strips. --sk-tuck is how far
+   each strip reaches in under the sheet. */
 .sk-shade {
+  --sk-tuck: 12px;
   inset:
     var(--sk-drop)
     calc(var(--sk-drop) * -0.7)
     calc(var(--sk-drop) * -1.1)
     calc(var(--sk-drop) * 0.9);
-  background: repeating-linear-gradient(-52deg, var(--ink) 0 1.4px, transparent 1.4px 7px);
+  container-type: size;
   opacity: 0.32;
+}
+
+.sk-shade::before,
+.sk-shade::after {
+  box-sizing: border-box;
+  background-image: repeating-linear-gradient(-52deg, var(--ink) 0 1.4px, transparent 1.4px 7px);
+  background-size: 100cqw 100cqh;
+  background-repeat: no-repeat;
+  background-origin: content-box;
+  background-clip: content-box;
   filter: url(#sk-wobble-2);
+}
+
+/* down the right side, stopping where the bottom strip starts */
+.sk-shade::before {
+  top: calc(var(--sk-pad) * -1);
+  right: calc(var(--sk-pad) * -1);
+  bottom: calc(var(--sk-drop) * 1.1 + var(--sk-tuck));
+  width: calc(var(--sk-drop) * 0.7 + var(--sk-tuck) + var(--sk-pad));
+  padding: var(--sk-pad) var(--sk-pad) 0 0;
+  background-position: calc(var(--sk-drop) * 0.7 + var(--sk-tuck) - 100cqw) 0;
+}
+
+/* along the bottom, the full width */
+.sk-shade::after {
+  left: calc(var(--sk-pad) * -1);
+  right: calc(var(--sk-pad) * -1);
+  bottom: calc(var(--sk-pad) * -1);
+  height: calc(var(--sk-drop) * 1.1 + var(--sk-tuck) + var(--sk-pad));
+  padding: 0 var(--sk-pad) var(--sk-pad);
+  background-position: 0 calc(var(--sk-drop) * 1.1 + var(--sk-tuck) - 100cqh);
 }
 
 /* --- the light drawing (.sketch-lite) --------------------------------------- */
@@ -106,6 +229,19 @@
 .sketch-lite::before {
   inset: 1px;
   background: var(--paper);
+  filter: url(#sk-wobble);
+}
+
+/* the ink: four lines on one layer, each running --sk-over past the corners.
+   one filtered layer is fine at this size. */
+.sketch-lite::after {
+  inset: calc(var(--sk-over) * -1);
+  background:
+    linear-gradient(var(--sk-ink) 0 0) 0 var(--sk-over) / 100% var(--sk-line),
+    linear-gradient(var(--sk-ink) 0 0) 0 calc(100% - var(--sk-over)) / 100% var(--sk-line),
+    linear-gradient(var(--sk-ink) 0 0) var(--sk-over) 0 / var(--sk-line) 100%,
+    linear-gradient(var(--sk-ink) 0 0) calc(100% - var(--sk-over)) 0 / var(--sk-line) 100%;
+  background-repeat: no-repeat;
   filter: url(#sk-wobble);
 }
 
