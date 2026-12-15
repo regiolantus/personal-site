@@ -10,6 +10,11 @@ export default defineConfig({
   adapter: cloudflare({
     // build-time images only, so no cloudflare images binding
     imageService: "compile",
+    // the AI binding (cloudflare.config.ts) has no local simulation, so it runs on
+    // your cloudflare account through a remote session that needs a login. only
+    // `astro dev` and `astro preview` call it; build and the component tests
+    // (vitest) load this config too, and in ci they have no login to give.
+    remoteBindings: process.argv.includes("dev") || process.argv.includes("preview"),
   }),
   // sessions unused; stops adapter provisioning a SESSION KV namespace
   session: false,
