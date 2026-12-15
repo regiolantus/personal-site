@@ -7,8 +7,8 @@ import { $, flush, mountFixture, runScript } from "./dom";
 const load = () => import("../../src/scripts/comments");
 
 const existing: SiteComment[] = [
-  { id: 1, name: "Ada", body: "First!", created_at: "2026-01-01T10:00:00.000Z" },
-  { id: 2, name: "Anon", body: "Second", created_at: "2026-01-02T10:00:00.000Z" },
+  { id: 1, name: "Ada", body: "First!", created_at: "2026-01-01T10:00:00.000Z", owner: false },
+  { id: 2, name: "Anon", body: "Second", created_at: "2026-01-02T10:00:00.000Z", owner: false },
 ];
 
 let net: FetchMock;
@@ -247,5 +247,161 @@ describe("posting", () => {
     submit();
     await flush();
     expect(status()).toBe("Comment posted");
+  });
+});
+
+describe("the owner", () => {
+  const ownerComment: SiteComment = {
+    id: 3, name: "Regi", body: "Thanks!", created_at: "2026-01-03T10:00:00.000Z", owner: true,
+  };
+
+  it("marks the owner's comments with a badge, and only theirs", async () => {
+    net.on((u) => u.pathname === "/api/comments", { comments: [...existing, ownerComment], viewerIsOwner: false });
+    await runScript(load);
+    const items = [...document.querySelectorAll(".comments-list .comment")];
+    expect(items.map((li) => li.classList.contains("comment-owner"))).toEqual([false, false, true]);
+    expect(items.map((li) => li.querySelector(".comment-badge")?.textContent ?? null)).toEqual([null, null, "owner"]);
+    expect(listed()[2]).toMatchObject({ name: "Regi", body: "Thanks!" });
+  });
+
+  it("shows visitors the captcha and no owner note", async () => {
+    net.on((u) => u.pathname === "/api/comments", { comments: [], viewerIsOwner: false });
+    await runScript(load);
+    expect($(".cf-turnstile").hidden).toBe(false);
+    expect($(".comments-owner-note").hidden).toBe(true);
+  });
+
+  describe("signed in", () => {
+    beforeEach(() => {
+      net.onMethod("GET", (u) => u.pathname === "/api/comments", { comments: [], viewerIsOwner: true });
+    });
+
+    it("hides the captcha, shows the owner note and suggests the owner's name", async () => {
+      await runScript(load);
+      expect($(".cf-turnstile").hidden).toBe(true);
+      expect($(".comments-owner-note").hidden).toBe(false);
+      expect($<HTMLInputElement>("input[name=name]").placeholder).toBe("Regi");
+    });
+
+    it("posts without a captcha token, and leaves the captcha alone", async () => {
+      net.onMethod("POST", (u) => u.pathname === "/api/comments", json({ comment: ownerComment }, 201));
+      await runScript(load);
+      fill("", "Thanks!");
+      submit();
+      await flush();
+      const post = net.requests.find((r) => r.method === "POST")!;
+      expect(await post.json()).toEqual({ page: "/about", name: "", body: "Thanks!", token: null });
+      expect(status()).toBe("Comment posted");
+      expect($(".comment-owner .comment-badge").textContent).toBe("owner");
+      expect(turnstileReset).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe("held for review", () => {
+  it("says the comment awaits review, clears the form and shows nothing", async () => {
+    net.onMethod("GET", (u) => u.pathname === "/api/comments", { comments: [] });
+    net.onMethod("POST", (u) => u.pathname === "/api/comments", json({ held: true }, 202));
+    await runScript(load);
+    fill("Troll", "something nasty");
+    solveCaptcha();
+    submit();
+    await flush();
+    expect(status()).toBe("Thanks! Your comment is waiting for Regi to review it.");
+    expect(listed()).toEqual([]);
+    expect($(".comments-empty").hidden).toBe(false);
+    expect($<HTMLTextAreaElement>("textarea[name=body]").value).toBe("");
+    expect(turnstileReset).toHaveBeenCalledOnce();
+  });
+});
+
+describe("private messages", () => {
+  beforeEach(() => {
+    mountFixture("comments-private");
+    net.onMethod("GET", (u) => u.pathname === "/api/comments", { comments: [] });
+  });
+
+  function choose(value: "public" | "private") {
+    // a click, as a person would: it unchecks the other radio and fires change.
+    $<HTMLInputElement>(`input[name=visibility][value=${value}]`).click();
+  }
+
+  const contactLabel = () => $(".comments-contact");
+  const button = () => $<HTMLButtonElement>("button[type=submit]");
+
+  it("starts public: no reply-to field, comment limits", async () => {
+    await runScript(load);
+    expect(contactLabel().hidden).toBe(true);
+    expect(button().textContent).toBe("Post comment");
+    expect($(".comments-body-label").textContent).toBe("Comment");
+    expect($<HTMLTextAreaElement>("textarea[name=body]").maxLength).toBe(2000);
+  });
+
+  it("switching to private asks how to reply and allows a longer message", async () => {
+    await runScript(load);
+    choose("private");
+    expect(contactLabel().hidden).toBe(false);
+    expect(button().textContent).toBe("Send to Regi");
+    expect($(".comments-body-label").textContent).toBe("Message");
+    expect($<HTMLTextAreaElement>("textarea[name=body]").maxLength).toBe(5000);
+    choose("public");
+    expect(contactLabel().hidden).toBe(true);
+    expect(button().textContent).toBe("Post comment");
+  });
+
+  it("sends a private message to /api/messages, never to the comments", async () => {
+    net.onMethod("POST", (u) => u.pathname === "/api/messages", json({ sent: true }, 201));
+    await runScript(load);
+    choose("private");
+    fill("Ada", "Just for you");
+    $<HTMLInputElement>("input[name=contact]").value = "ada@example.test";
+    solveCaptcha("tok-priv");
+    submit();
+    await flush();
+    const posts = net.requests.filter((r) => r.method === "POST");
+    expect(posts.map((r) => new URL(r.url).pathname)).toEqual(["/api/messages"]);
+    expect(await posts[0].json()).toEqual({
+      name: "Ada",
+      contact: "ada@example.test",
+      body: "Just for you",
+      token: "tok-priv",
+    });
+    expect(status()).toBe("Sent! Only Regi can read it.");
+    expect(listed()).toEqual([]);
+    expect($<HTMLTextAreaElement>("textarea[name=body]").value).toBe("");
+    // stays private for a follow-up
+    expect($<HTMLInputElement>("input[value=private]").checked).toBe(true);
+    expect(contactLabel().hidden).toBe(false);
+    expect(turnstileReset).toHaveBeenCalledOnce();
+  });
+
+  it("shows the server's reason and keeps the draft when refused", async () => {
+    net.onMethod("POST", (u) => u.pathname === "/api/messages", json({ error: "Captcha check failed, please try again" }, 403));
+    await runScript(load);
+    choose("private");
+    fill("", "Keep me");
+    solveCaptcha();
+    submit();
+    await flush();
+    expect(status()).toBe("Captcha check failed, please try again");
+    expect($<HTMLTextAreaElement>("textarea[name=body]").value).toBe("Keep me");
+  });
+
+  it("falls back to a generic message", async () => {
+    net.onMethod("POST", (u) => u.pathname === "/api/messages", json({}, 500));
+    await runScript(load);
+    choose("private");
+    fill("", "Hi");
+    solveCaptcha();
+    submit();
+    await flush();
+    expect(status()).toBe("Could not send message.");
+  });
+
+  it("hides the private choice from the owner, who posts in public", async () => {
+    net.onMethod("GET", (u) => u.pathname === "/api/comments", { comments: [], viewerIsOwner: true });
+    await runScript(load);
+    expect($(".comments-visibility").hidden).toBe(true);
+    expect($<HTMLInputElement>("input[value=public]").checked).toBe(true);
   });
 });

@@ -1,25 +1,48 @@
 ---
-import { turnstileSiteKey } from "../site";
+import { ownerName, turnstileSiteKey } from "../site";
+import { MAX_BODY, MAX_CONTACT, MAX_MESSAGE, MAX_NAME } from "../types/comments";
 import "../styles/comments.css";
 import Sketch from "./Sketch.astro";
+
+interface Props {
+  /** adds a public / private choice: private ones go to the owner's inbox, never the page. */
+  privateMessages?: boolean;
+}
+
+const { privateMessages = false } = Astro.props;
 
 // comments keyed by page path, no trailing slash or .html.
 const page = Astro.url.pathname.replace(/\.html$/, "").replace(/\/$/, "") || "/";
 ---
-<section class="comments" id="comments" data-page={page}>
+<section class="comments" id="comments" data-page={page} data-owner-name={ownerName}
+         data-max-comment={MAX_BODY} data-max-message={MAX_MESSAGE}>
   <h2>Comments</h2>
   <ul class="comments-list" aria-live="polite"></ul>
   <p class="comments-empty" hidden>No comments yet. Be the first!</p>
 
   <form class="comments-form sketch">
     <Sketch />
+    {privateMessages && (
+      <fieldset class="comments-visibility">
+        <legend>Who can read it?</legend>
+        <label><input type="radio" name="visibility" value="public" checked> Everyone, as a comment on this page</label>
+        <label><input type="radio" name="visibility" value="private"> Only {ownerName}, as a private message</label>
+      </fieldset>
+    )}
+    <p class="comments-owner-note" hidden>Signed in as the owner: this posts as {ownerName}, marked as yours.</p>
     <label>
       Name (optional)
-      <input class="ink-field" type="text" name="name" maxlength="50" placeholder="Anon" autocomplete="nickname">
+      <input class="ink-field" type="text" name="name" maxlength={MAX_NAME} placeholder="Anon" autocomplete="nickname">
     </label>
+    {privateMessages && (
+      <label class="comments-contact" hidden>
+        How can {ownerName} reply? (optional)
+        <input class="ink-field" type="text" name="contact" maxlength={MAX_CONTACT} placeholder="email, discord…" autocomplete="email">
+      </label>
+    )}
     <label>
-      Comment
-      <textarea class="ink-field" name="body" rows="4" maxlength="2000" required></textarea>
+      <span class="comments-body-label">Comment</span>
+      <textarea class="ink-field" name="body" rows="4" maxlength={MAX_BODY} required></textarea>
     </label>
     <div class="cf-turnstile" data-sitekey={turnstileSiteKey} data-theme="light"></div>
     <button class="ink-button sketch-lite" type="submit">Post comment</button>

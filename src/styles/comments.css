@@ -66,3 +66,60 @@
   margin: 0;
   color: var(--ink-soft);
 }
+
+/* display: flex on the labels would otherwise beat the hidden attribute */
+.comments-form [hidden] {
+  display: none;
+}
+
+/* the owner's comments: drawn in petal ink, with a small stamp by the name */
+.comment-owner {
+  --sk-ink: var(--petal-ink);
+  --sk-line: 2.5px;
+}
+
+.comment-badge {
+  display: inline-block;
+  padding: 0 0.45rem;
+  border: 1.5px solid var(--petal-ink);
+  border-radius: 6px 4px 7px 5px;
+  color: var(--petal-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  vertical-align: 0.05em;
+}
+
+/* public or private, on the messages page */
+.comments-visibility {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.comments-visibility legend {
+  font-weight: 500;
+  padding: 0;
+  margin-bottom: 0.3rem;
+}
+
+.comments-form .comments-visibility label {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 400;
+}
+
+.comments-visibility input {
+  accent-color: var(--petal-ink);
+  margin: 0;
+}
+
+.comments-owner-note {
+  margin: 0;
+  color: var(--petal-ink);
+  font-weight: 500;
+}

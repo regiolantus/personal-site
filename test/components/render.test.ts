@@ -31,12 +31,30 @@ describe("Comments", () => {
     await expect(markup(await render(Comments, "/about"))).toMatchFileSnapshot("../client/fixtures/comments.html");
   });
 
+  it("with private messages matches its client fixture", async () => {
+    await expect(markup(await render(Comments, "/messages", { privateMessages: true }))).toMatchFileSnapshot(
+      "../client/fixtures/comments-private.html"
+    );
+  });
+
+  it("offers no private choice unless asked to", async () => {
+    const html = await render(Comments, "/about");
+    expect(html).not.toContain('name="visibility"');
+    expect(html).not.toContain('name="contact"');
+  });
+
+  it("offers public first and checked, private second", async () => {
+    const html = await render(Comments, "/messages", { privateMessages: true });
+    expect(html).toMatch(/value="public" checked[\s\S]*value="private"/);
+    expect(html).toMatch(/name="contact"[^>]*maxlength="200"/);
+  });
+
   it.each([
     ["/about", "/about"],
     ["/about/", "/about"],
     ["/about.html", "/about"],
     ["/", "/"],
-    ["/random-stuff", "/random-stuff"],
+    ["/messages", "/messages"],
   ])("keys comments on %s by %s", async (path, page) => {
     const html = await render(Comments, path);
     expect(html).toContain(`data-page="${page}"`);

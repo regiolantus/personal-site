@@ -1,0 +1,129 @@
+/* the owner's inbox (src/pages/inbox.astro): each message or comment a small
+   drawn note, like the comments (src/styles/comments.css). */
+.inbox {
+  max-width: 760px;
+}
+
+.inbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.inbox section {
+  margin-top: 2.5rem;
+}
+
+/* headings and notes sit on the scene, like the page's own text */
+.inbox h2,
+.inbox-note,
+.inbox-empty {
+  text-shadow: var(--text-shadow-soft);
+}
+
+.inbox-note {
+  margin-top: -0.25rem;
+}
+
+.inbox-count {
+  font-size: 0.8em;
+  font-weight: 500;
+  margin-left: 0.4rem;
+  color: var(--cream);
+}
+
+.inbox-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.inbox-item {
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.1rem;
+}
+
+.inbox-item.is-unread {
+  --sk-ink: var(--petal-ink);
+  --sk-line: 2.5px;
+}
+
+.inbox-item.is-flagged {
+  --sk-ink: var(--amber-ink);
+}
+
+.inbox-meta {
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.inbox-meta strong {
+  color: var(--ink);
+}
+
+.inbox-meta a {
+  color: inherit;
+}
+
+.inbox-contact {
+  color: var(--ink);
+  user-select: all;
+}
+
+.inbox-flag {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0 0.45rem;
+  border: 1.5px solid var(--amber-ink);
+  border-radius: 6px 4px 7px 5px;
+  color: var(--amber-ink);
+  font-weight: 600;
+}
+
+.inbox-body {
+  margin: 0.4rem 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.inbox-fold summary {
+  margin-top: 0.4rem;
+  cursor: pointer;
+  color: var(--ink-soft);
+}
+
+.inbox-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 0.7rem;
+}
+
+.inbox-actions .ink-button {
+  padding: 0.3rem 0.85rem;
+}
+
+.inbox-login {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 320px;
+}
+
+.inbox-login label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.inbox-login button {
+  align-self: flex-start;
+}
+
+.inbox-error {
+  margin: 0;
+  color: #ffb4a8;
+  text-shadow: var(--text-shadow-soft);
+}

@@ -1,8 +1,10 @@
-// /api/comments: listing, posting, validation, the turnstile check, and the
-// discord notification a new comment triggers.
+// /api/comments: listing, posting, validation, the turnstile check, automod, the
+// owner's comments, and the discord notification a new comment triggers.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ALL, GET, POST } from "../../src/pages/api/comments";
+import { OWNER_COOKIE, ownerGate } from "../../src/server/owner";
 import { ANON_NAME, MAX_BODY, MAX_NAME, MAX_PAGE, type SiteComment } from "../../src/types/comments";
+import { fakeAi, unsafe, type FakeAi } from "../helpers/ai";
 import { call, freshEnv, ORIGIN, quietErrors } from "../helpers/api";
 import { env, settleWaitUntil } from "../helpers/cloudflare-workers";
 import type { TestD1Database } from "../helpers/d1";
@@ -13,14 +15,21 @@ const WEBHOOK = "https://discord.test/api/webhooks/1/abc";
 
 let db: TestD1Database;
 let net: FetchMock;
+let ai: FakeAi;
 
 beforeEach(() => {
-  db = freshEnv({ TURNSTILE_SECRET: "turnstile-secret" });
+  ai = fakeAi();
+  db = freshEnv({ TURNSTILE_SECRET: "turnstile-secret", OWNER_PASSWORD: "owner pass", AI: ai });
   net = mockFetch().on(SITEVERIFY, { success: true });
 });
 
-function post(body: unknown, opts: { clientAddress?: string } = {}) {
+function post(body: unknown, opts: { clientAddress?: string; headers?: Record<string, string> } = {}) {
   return call(POST, "/api/comments", { method: "POST", body, ...opts });
+}
+
+/** a Cookie header carrying a valid owner session. */
+async function ownerCookie(): Promise<Record<string, string>> {
+  return { Cookie: `theme=dark; ${OWNER_COOKIE}=${await ownerGate.newSession()}` };
 }
 
 const valid = { page: "/about", name: "Ada", body: "Nice page!", token: "tok-123" };
@@ -42,15 +51,17 @@ describe("GET /api/comments", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toMatch(/^application\/json/);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
-    const { comments } = (await res.json()) as { comments: SiteComment[] };
+    const { comments, viewerIsOwner } = (await res.json()) as { comments: SiteComment[]; viewerIsOwner: boolean };
     expect(comments.map((c) => c.body)).toEqual(["first", "second"]);
-    expect(Object.keys(comments[0]).sort()).toEqual(["body", "created_at", "id", "name"]);
+    expect(Object.keys(comments[0]).sort()).toEqual(["body", "created_at", "id", "name", "owner"]);
+    expect(comments[0].owner).toBe(false);
+    expect(viewerIsOwner).toBe(false);
   });
 
   it("returns an empty list for a page with no comments", async () => {
     const res = await call(GET, "/api/comments?page=/nothing-here");
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ comments: [] });
+    expect(await res.json()).toEqual({ comments: [], viewerIsOwner: false });
   });
 
   it("caps the list at 200 comments", async () => {
@@ -101,9 +112,19 @@ describe("POST /api/comments", () => {
         name: "Ada",
         body: "Nice page!",
         created_at: "2026-06-01T12:00:00.000Z",
+        owner: false,
       });
-      expect(db.rows("SELECT id, page, name, body, created_at, approved FROM comments")).toEqual([
-        { id: comment.id, page: "/about", name: "Ada", body: "Nice page!", created_at: "2026-06-01T12:00:00.000Z", approved: 1 },
+      expect(db.rows("SELECT id, page, name, body, created_at, approved, is_owner, flag_reason FROM comments")).toEqual([
+        {
+          id: comment.id,
+          page: "/about",
+          name: "Ada",
+          body: "Nice page!",
+          created_at: "2026-06-01T12:00:00.000Z",
+          approved: 1,
+          is_owner: 0,
+          flag_reason: null,
+        },
       ]);
     } finally {
       vi.useRealTimers();
@@ -271,6 +292,17 @@ describe("POST /api/comments", () => {
       });
     });
 
+    it("ignores the private messages webhook", async () => {
+      const MESSAGES_HOOK = "https://discord.test/api/webhooks/2/messages";
+      env.DISCORD_WEBHOOK_URL = WEBHOOK;
+      env.DISCORD_MESSAGES_WEBHOOK_URL = MESSAGES_HOOK;
+      net.on(WEBHOOK, new Response(null, { status: 204 }));
+      await post(valid);
+      await settleWaitUntil();
+      expect(net.calls(WEBHOOK)).toHaveLength(1);
+      expect(net.calls(MESSAGES_HOOK)).toHaveLength(0);
+    });
+
     it("still returns 201 when the webhook fails", async () => {
       const errors = quietErrors();
       env.DISCORD_WEBHOOK_URL = WEBHOOK;
@@ -290,6 +322,124 @@ describe("POST /api/comments", () => {
     const res = await post(valid);
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: "Internal error" });
+  });
+});
+
+describe("the owner", () => {
+  it("marks the signed-in owner as the viewer", async () => {
+    const res = await call(GET, "/api/comments?page=/about", { headers: await ownerCookie() });
+    expect(((await res.json()) as { viewerIsOwner: boolean }).viewerIsOwner).toBe(true);
+  });
+
+  it.each([
+    ["a forged cookie", `${OWNER_COOKIE}=9999999999.forged`],
+    ["no cookie", undefined],
+  ])("does not trust %s", async (_, cookie) => {
+    const headers: Record<string, string> = cookie === undefined ? {} : { Cookie: cookie };
+    const listed = await call(GET, "/api/comments?page=/about", { headers });
+    expect(((await listed.json()) as { viewerIsOwner: boolean }).viewerIsOwner).toBe(false);
+    const res = await post({ ...valid, token: "" }, { headers });
+    expect(res.status).toBe(403);
+  });
+
+  it("posts without a captcha or automod, marked as the owner's, and lists it so", async () => {
+    const res = await post({ page: "/about", body: "Thanks for visiting!" }, { headers: await ownerCookie() });
+    expect(res.status).toBe(201);
+    const { comment } = (await res.json()) as { comment: SiteComment };
+    expect(comment).toMatchObject({ name: "Regi", body: "Thanks for visiting!", owner: true });
+    expect(net.calls(SITEVERIFY)).toHaveLength(0);
+    expect(ai.calls).toHaveLength(0);
+
+    const { comments } = (await (await call(GET, "/api/comments?page=/about")).json()) as { comments: SiteComment[] };
+    expect(comments).toEqual([expect.objectContaining({ name: "Regi", owner: true })]);
+  });
+
+  it("keeps a name the owner types", async () => {
+    const res = await post({ ...valid, name: "regiolantus" }, { headers: await ownerCookie() });
+    expect(((await res.json()) as { comment: SiteComment }).comment.name).toBe("regiolantus");
+  });
+
+  it("does not ping discord for the owner's own comments", async () => {
+    env.DISCORD_WEBHOOK_URL = WEBHOOK;
+    net.on(WEBHOOK, new Response(null, { status: 204 }));
+    await post(valid, { headers: await ownerCookie() });
+    await settleWaitUntil();
+    expect(net.calls(WEBHOOK)).toHaveLength(0);
+  });
+
+  it("stops trusting the cookie once the password changes", async () => {
+    const headers = await ownerCookie();
+    env.OWNER_PASSWORD = "new pass";
+    expect((await post({ ...valid, token: "" }, { headers })).status).toBe(403);
+  });
+
+  it.each(["Regi", "regi", "REGI!", "R e g i", "Regiolantus", "regi.olantus"])(
+    "refuses a visitor posting as %j",
+    async (name) => {
+      const res = await post({ ...valid, name });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "That name is reserved, please pick another" });
+      expect(net.calls(SITEVERIFY)).toHaveLength(0);
+    }
+  );
+
+  it.each(["Regina", "Reginald", "not regi"])("lets a visitor post as %j", async (name) => {
+    expect((await post({ ...valid, name })).status).toBe(201);
+  });
+});
+
+describe("automod", () => {
+  it("asks llama guard about the name and body, after the captcha", async () => {
+    await post(valid);
+    expect(ai.calls).toHaveLength(1);
+    expect(ai.calls[0].model).toBe("@cf/meta/llama-guard-3-8b");
+    expect(ai.calls[0].input.messages).toEqual([{ role: "user", content: "Name: Ada\n\nNice page!" }]);
+  });
+
+  it("does not run when the captcha fails", async () => {
+    net.on(SITEVERIFY, { success: false });
+    await post(valid);
+    expect(ai.calls).toHaveLength(0);
+  });
+
+  it("holds a hateful comment: stored hidden with the reason, answered 202, not listed", async () => {
+    ai.answer(unsafe("S10"));
+    const res = await post(valid);
+    expect(res.status).toBe(202);
+    expect(await res.json()).toEqual({ held: true });
+    expect(db.rows("SELECT approved, flag_reason FROM comments")).toEqual([{ approved: 0, flag_reason: "hate" }]);
+    const { comments } = (await (await call(GET, "/api/comments?page=/about")).json()) as { comments: SiteComment[] };
+    expect(comments).toEqual([]);
+  });
+
+  it("holds the comment when the model can't be reached", async () => {
+    quietErrors();
+    ai.answer(() => {
+      throw new Error("AiError: 3040: capacity");
+    });
+    expect((await post(valid)).status).toBe(202);
+    expect(db.rows("SELECT flag_reason FROM comments")).toEqual([{ flag_reason: "automod unavailable" }]);
+  });
+
+  it("holds the comment when no AI binding is configured", async () => {
+    quietErrors();
+    delete env.AI;
+    expect((await post(valid)).status).toBe(202);
+  });
+
+  it("pings discord with the text behind a spoiler and a link to the inbox", async () => {
+    env.DISCORD_WEBHOOK_URL = WEBHOOK;
+    net.on(WEBHOOK, new Response(null, { status: 204 }));
+    ai.answer(unsafe("S10", "S1"));
+    await post(valid);
+    await settleWaitUntil();
+    const payload = (await net.calls(WEBHOOK)[0].json()) as any;
+    expect(payload.embeds[0]).toMatchObject({
+      title: "Comment held for review on /about",
+      url: `${ORIGIN}/inbox`,
+      description: "||Nice page!||",
+      fields: expect.arrayContaining([{ name: "Automod", value: "hate, violent crimes", inline: true }]),
+    });
   });
 });
 

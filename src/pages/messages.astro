@@ -1,0 +1,10 @@
+---
+import Default from "../layouts/Default.astro";
+import Comments from "../components/Comments.astro";
+import { ownerName } from "../site";
+---
+<Default title="Messages" description={`Leave ${ownerName} a note: in public on the page, or in private.`}>
+<h1 class="page-title">Messages</h1>
+<p class="lede">Say hi! Leave a note for everyone to see, or switch it to private and it comes straight to me, never onto the page.</p>
+<Comments privateMessages />
+</Default>
