@@ -28,6 +28,12 @@ export interface MusicStatsResponse {
   topArtists: { name: string; listens: number }[];
   /** distinct artists since `since`. */
   artists: number;
+  /**
+   * the top artists over shorter windows (the last `days` days and today so
+   * far), shortest first, for the period menu; only windows shorter than the
+   * days counted, so none repeats `topArtists`.
+   */
+  artistPeriods: { days: number; artists: number; top: { name: string; listens: number }[] }[];
   /** every listen the account has, and the day of the first; null until a sync learns them. */
   allTime: { listens: number; since: string } | null;
   error?: string;

@@ -1,0 +1,46 @@
+---
+// my guitar cover on youtube, for /music. a still with a play button until
+// clicked, then the youtube player (no-cookie host), so nothing from youtube
+// loads unless asked for. without script the still is a link to the video.
+import Sketch from "./Sketch.astro";
+
+const VIDEO_ID = "FkvHOXPQ4t8";
+const TITLE = "パンドラボックス　―　ポルカドットスティングレイ（弾いてみた）";
+const watch = `https://youtu.be/${VIDEO_ID}`;
+const embed = `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?autoplay=1&rel=0`;
+---
+<section class="ms-card guitar-cover sketch" aria-labelledby="guitar-cover-title">
+  <Sketch />
+  <h2 class="hm-status" id="guitar-cover-title">
+    <i class="fa-solid fa-guitar" aria-hidden="true"></i>
+    Me, on guitar
+  </h2>
+  <p class="ms-sub">
+    <span lang="ja">{TITLE}</span>, a cover of Polkadot Stingray's “Pandora Box”.
+  </p>
+  <div class="gc-frame" data-embed={embed} data-title={TITLE}>
+    <a class="gc-play" href={watch} target="_blank" rel="noopener">
+      <img src="/assets/images/guitar-cover.jpg" alt="" width="480" height="360" loading="lazy">
+      <span class="gc-button" aria-hidden="true"><i class="fa-solid fa-play"></i></span>
+      <span class="visually-hidden">Play my guitar cover of Pandora Box</span>
+    </a>
+  </div>
+</section>
+
+<script>
+  // swaps the still for the player on click; ctrl/cmd/middle clicks still open youtube.
+  for (const frame of document.querySelectorAll<HTMLElement>(".gc-frame[data-embed]")) {
+    frame.querySelector("a")!.addEventListener("click", (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      const player = document.createElement("iframe");
+      player.src = frame.dataset.embed!;
+      player.title = frame.dataset.title!;
+      player.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+      player.allowFullscreen = true;
+      player.referrerPolicy = "strict-origin-when-cross-origin";
+      frame.replaceChildren(player);
+      player.focus();
+    });
+  }
+</script>

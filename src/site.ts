@@ -1,4 +1,12 @@
 export const siteTitle = "regiolantus";
+/** where the site is served in production. */
+export const siteUrl = "https://site.regiolantus.workers.dev";
+
+/**
+ * how the worker names itself to the apis it calls, in the form listenbrainz
+ * requires ("app/version ( contact-url )"); requests without one may be blocked.
+ */
+export const userAgent = `regiolantus-personal-site/1.0 ( ${siteUrl} )`;
 /** shown under the title in search results and link previews (discord, slack...). */
 export const siteDescription =
   "This is Regi's personal site, where I share what I've been up to recently.";

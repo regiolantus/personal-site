@@ -63,15 +63,52 @@ function tile(root: HTMLElement, stat: string, value: string | null, label: stri
   el.querySelector(".ms-label")!.textContent = label;
 }
 
+type ArtistList = { artists: number; top: MusicStatsResponse["topArtists"] };
+
+/**
+ * the top artists, with a menu of time periods when there are shorter ones
+ * than the year: the year first shown, the bars redrawn on a change.
+ */
 function renderArtists(card: HTMLElement, data: MusicStatsResponse, span: string): void {
   if (data.topArtists.length === 0) {
     card.remove();
     return;
   }
-  card.querySelector(".ms-sub")!.textContent = `Out of ${numFmt.format(data.artists)} ${plural(data.artists, "artist")} ${span}`;
-  const max = data.topArtists[0].listens;
+  const choices: { label: string; span: string; list: ArtistList }[] = [
+    ...data.artistPeriods.map((p) => ({ label: `Last ${periodWords(p.days)}`, span: `in the last ${periodWords(p.days)}`, list: p })),
+    {
+      label: data.fullYear ? "Last year" : `Since ${dayNoYearFmt.format(day(data.since!))}`,
+      span,
+      list: { artists: data.artists, top: data.topArtists },
+    },
+  ];
+  const year = choices.length - 1;
+  drawArtists(card, choices[year].list, choices[year].span);
+  if (choices.length === 1) return;
+
+  const select = card.querySelector<HTMLSelectElement>(".ms-period select")!;
+  select.replaceChildren(
+    ...choices.map(({ label }, i) => {
+      const option = document.createElement("option");
+      option.value = String(i);
+      option.textContent = label;
+      return option;
+    })
+  );
+  select.value = String(year);
+  select.addEventListener("change", () => {
+    const choice = choices[Number(select.value)];
+    drawArtists(card, choice.list, choice.span);
+  });
+  card.querySelector<HTMLElement>(".ms-period")!.hidden = false;
+}
+
+function drawArtists(card: HTMLElement, { artists, top }: ArtistList, span: string): void {
+  card.querySelector(".ms-sub")!.textContent =
+    top.length === 0 ? `No listens ${span}` : `Out of ${numFmt.format(artists)} ${plural(artists, "artist")} ${span}`;
+  const max = top[0]?.listens ?? 1;
   card.querySelector(".ms-bars")!.replaceChildren(
-    ...data.topArtists.map(({ name, listens }) => {
+    ...top.map(({ name, listens }) => {
       const li = el("li", "ms-bar-row");
       const label = el("span", "ms-name", name);
       label.title = name;
@@ -84,6 +121,12 @@ function renderArtists(card: HTMLElement, data: MusicStatsResponse, span: string
       return li;
     })
   );
+}
+
+/** "7 days", "30 days", "6 months": days a whole number of 30-day months past 90 read as months. */
+function periodWords(days: number): string {
+  if (days > 90 && days % 30 === 0) return `${days / 30} months`;
+  return `${numFmt.format(days)} ${plural(days, "day")}`;
 }
 
 function renderMonths(card: HTMLElement, data: MusicStatsResponse): void {

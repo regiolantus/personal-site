@@ -3,7 +3,7 @@
 // the punchcard (src/server/listening-hours.ts), which it tops up after each
 // uncached answer.
 import type { APIRoute } from "astro";
-import { readArtists, readTally, syncInBackground, WINDOW_HOURS, type ArtistTally, type Tally } from "../../server/listening-hours";
+import { readArtistPeriods, readArtists, readTally, syncInBackground, WINDOW_HOURS, type ArtistPeriod, type ArtistTally, type Tally } from "../../server/listening-hours";
 import { dayString, HOUR_MS, localDate, localHour, TIME_ZONE } from "../../server/local-time";
 import { logError } from "../../server/log";
 import type { MusicStatsResponse } from "../../types/music-stats";
@@ -12,6 +12,8 @@ export const prerender = false;
 
 /** artists in the top list. */
 const TOP_ARTISTS = 10;
+/** the shorter windows the top artists can also be shown for, in days; the year is always there. */
+export const ARTIST_PERIODS = [7, 30, 90, 180];
 /** months in the month-by-month chart, this one included. */
 const MONTHS = 12;
 /** how long one answer is reused, per isolate; shorter while the year is still filling in. */
@@ -25,8 +27,12 @@ export const GET: APIRoute = async () => {
   if (cached && Date.now() - cached.at < cached.ttl) return json(cached.body, cached.ttl);
 
   try {
-    const [tally, artists] = await Promise.all([readTally(), readArtists(TOP_ARTISTS)]);
-    const body = musicStats(tally, artists);
+    const [tally, artists, periods] = await Promise.all([
+      readTally(),
+      readArtists(TOP_ARTISTS),
+      readArtistPeriods(ARTIST_PERIODS, TOP_ARTISTS),
+    ]);
+    const body = musicStats(tally, artists, periods);
     const ttl = body.fullYear ? TTL_MS : FILLING_TTL_MS;
     if (body.since) cached = { at: Date.now(), ttl, body };
     syncInBackground();
@@ -45,7 +51,7 @@ export const ALL: APIRoute = () =>
     headers: { "Content-Type": "application/json; charset=utf-8", Allow: "GET" },
   });
 
-function musicStats(tally: Tally, artists: ArtistTally): MusicStatsResponse {
+function musicStats(tally: Tally, artists: ArtistTally, periods: ArtistPeriod[]): MusicStatsResponse {
   if (tally.oldest === null || tally.hours.length === 0) return empty();
 
   const now = Date.now();
@@ -107,6 +113,8 @@ function musicStats(tally: Tally, artists: ArtistTally): MusicStatsResponse {
     months: months(perDay, firstDay, today),
     topArtists: artists.top,
     artists: artists.artists,
+    // a window as long as the days counted so far would only repeat the year.
+    artistPeriods: periods.filter((p) => p.days < days),
     allTime:
       tally.allTime !== null && tally.firstListen !== null
         ? { listens: tally.allTime, since: localDate(tally.firstListen * 1000) }
@@ -146,6 +154,7 @@ function empty(error?: string): MusicStatsResponse {
     months: [],
     topArtists: [],
     artists: 0,
+    artistPeriods: [],
     allTime: null,
     ...(error ? { error } : {}),
   };

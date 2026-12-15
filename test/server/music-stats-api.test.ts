@@ -70,7 +70,7 @@ describe("GET /api/music-stats", () => {
     const { res, body } = await get();
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
-    expect(body).toMatchObject({ since: null, total: 0, months: [], topArtists: [], allTime: null });
+    expect(body).toMatchObject({ since: null, total: 0, months: [], topArtists: [], artistPeriods: [], allTime: null });
   });
 
   it("starts a background sync when visited", async () => {
@@ -169,6 +169,34 @@ describe("GET /api/music-stats", () => {
       { name: "D", listens: 3 },
     ]);
     expect(body.artists).toBe(3);
+  });
+
+  it("lists the top artists over shorter windows, shorter than the days counted", async () => {
+    seed({
+      listens: [...onDay("2025-12-01"), ...onDay("2026-06-10")],
+      artists: [
+        { day: today, artist: "B", listens: 3 },
+        { day: today - 7, artist: "A", listens: 2 },
+        { day: today - 8, artist: "A", listens: 5 },
+        { day: today - 100, artist: "C", listens: 9 },
+      ],
+      done: false,
+    });
+    const { body } = await get();
+    // dec 1 to jun 15 is 197 days: every window but the year's.
+    expect(body.artistPeriods).toEqual([
+      { days: 7, artists: 2, top: [{ name: "B", listens: 3 }, { name: "A", listens: 2 }] },
+      { days: 30, artists: 2, top: [{ name: "A", listens: 7 }, { name: "B", listens: 3 }] },
+      { days: 90, artists: 2, top: [{ name: "A", listens: 7 }, { name: "B", listens: 3 }] },
+      { days: 180, artists: 3, top: [{ name: "C", listens: 9 }, { name: "A", listens: 7 }, { name: "B", listens: 3 }] },
+    ]);
+  });
+
+  it("leaves out windows as long as the days counted", async () => {
+    seed({ listens: onDay("2026-06-10"), artists: [{ day: today, artist: "B", listens: 3 }], done: false });
+    const { body } = await get();
+    // jun 10 to jun 15 is six days counted: even the 7-day window would only repeat them.
+    expect(body.artistPeriods).toEqual([]);
   });
 
   it("keeps ten artists", async () => {

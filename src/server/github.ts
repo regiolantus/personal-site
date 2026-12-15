@@ -1,6 +1,7 @@
 // a year of github contributions, read from the public contributions calendar
 // that github's profile page loads. no token needed; it counts what the profile
 // shows (private contributions too, if the profile is set to show them).
+import { userAgent } from "../site";
 import type { HeatmapDay } from "../types/heatmap";
 
 export const GITHUB_USER = "regiolantus";
@@ -15,7 +16,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** every day github's calendar shows, oldest first. throws when it cannot be read. */
 export async function fetchContributions(): Promise<HeatmapDay[]> {
   const res = await fetch(CALENDAR, {
-    headers: { "User-Agent": "personal-site", Accept: "text/html" },
+    headers: { "User-Agent": userAgent, Accept: "text/html" },
   });
   if (!res.ok) throw new Error(`github contributions error ${res.status}`);
   const days = parseCalendar(await res.text());
