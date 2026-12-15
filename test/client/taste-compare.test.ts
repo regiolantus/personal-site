@@ -89,7 +89,7 @@ describe("taste comparison", () => {
     net.on(their("twin"), json(theirs(mine.artists.map((a) => [a.name, a.listens]))));
     await submit("twin");
     expect($(".taste-percent").textContent).toBe("100%");
-    expect($(".taste-label").textContent).toBe("One shared brain cell (musical)");
+    expect($(".taste-label").textContent).toBe("Same wavelength");
     expect($<HTMLElement>('.taste-list[data-list="mine"]').hidden).toBe(true);
     expect($<HTMLElement>('.taste-list[data-list="theirs"]').hidden).toBe(true);
   });
