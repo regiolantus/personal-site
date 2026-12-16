@@ -1,6 +1,8 @@
-// photos page: collapsible trips, and a viewer that opens a photo with its
-// caption panel (title, story, map pin). desktop opens it inside the trip's
-// gallery box; phones open it as a full-screen modal dialog.
+// photos page: a notebook. the contents page lists every post; the facing page
+// shows the one turned to, picked by the URL hash (/photos#japan-2023). on
+// phones the two pages take turns: the contents, then a post on its own. a
+// viewer opens any photo with its caption panel (title, story, map pin):
+// inside the notebook on desktop, as a full-screen modal dialog on phones.
 import type { PhotoMap } from "./photo-map";
 
 interface PhotoData {
@@ -41,18 +43,6 @@ function settle(runs: Animation[]): Promise<unknown> {
 // at rest the clip sits outside the photo so its rounded corners and shadow show.
 const AT_REST: Keyframe = { transform: "none", clipPath: "inset(-60px round 12px)" };
 
-// --- trips -----------------------------------------------------------------
-
-for (const toggle of document.querySelectorAll<HTMLButtonElement>(".trip-toggle")) {
-  const body = document.getElementById(toggle.getAttribute("aria-controls")!)!;
-  toggle.addEventListener("click", () => {
-    const open = toggle.getAttribute("aria-expanded") !== "true";
-    if (!open) viewers.get(body.querySelector(".gallery")!)?.close(false);
-    toggle.setAttribute("aria-expanded", String(open));
-    body.classList.toggle("open", open);
-  });
-}
-
 // --- tiles: fade in once loaded ----------------------------------------------
 
 for (const img of document.querySelectorAll<HTMLImageElement>(".tile img")) {
@@ -85,9 +75,9 @@ class Viewer {
   private closing = false;
   private readonly closeBtn: HTMLElement;
 
-  constructor(private readonly gallery: HTMLElement) {
-    const $ = <T extends Element>(sel: string) => gallery.querySelector<T>(sel)!;
-    this.grid = $(".gallery-grid");
+  constructor(private readonly notebook: HTMLElement) {
+    const $ = <T extends Element>(sel: string) => notebook.querySelector<T>(sel)!;
+    this.grid = $(".notebook-pages");
     this.dialog = $("dialog.viewer");
     this.spread = $(".viewer-spread");
     this.photo = $(".viewer-photo img");
@@ -106,7 +96,7 @@ class Viewer {
     });
     this.closeBtn.addEventListener("click", () => this.close());
     this.photo.addEventListener("click", () => this.close());
-    // modal dialogs fire "cancel" on Esc; the in-gallery one needs its own key handler.
+    // modal dialogs fire "cancel" on Esc; the in-notebook one needs its own key handler.
     this.dialog.addEventListener("cancel", (e) => {
       e.preventDefault();
       this.close();
@@ -122,9 +112,6 @@ class Viewer {
 
   async open(tile: HTMLButtonElement): Promise<void> {
     if (this.isOpen) return;
-    // only one viewer open at a time.
-    for (const v of viewers.values()) if (v !== this && v.isOpen) await v.close(false);
-
     const data = JSON.parse(tile.dataset.photo!) as PhotoData;
     this.tile = tile;
     this.fill(data);
@@ -142,7 +129,7 @@ class Viewer {
     for (const a of runs) a.cancel();
 
     if (!this.dialog.matches(":modal")) {
-      // a tall gallery can push the spread past the viewport; bring it fully into view.
+      // a tall notebook can push the spread past the viewport; bring it fully into view.
       const r = this.spread.getBoundingClientRect();
       if (r.top < 0 || r.bottom > innerHeight) {
         this.spread.scrollIntoView({ block: "nearest", behavior: reduceMotion.matches ? "auto" : "smooth" });
@@ -166,7 +153,7 @@ class Viewer {
     // released only after closing, so the open viewer never flashes back for a frame.
     for (const a of runs) a.cancel();
     this.grid.inert = false;
-    this.gallery.classList.remove("viewing");
+    this.notebook.classList.remove("viewing");
     tile?.focus({ preventScroll: true });
     this.tile = null;
     this.closing = false;
@@ -174,8 +161,8 @@ class Viewer {
 
   /**
    * Runs on the live elements, not view-transition snapshots: the photo flies
-   * between its tile and the spread, the paper page fades in over the contact
-   * sheet, and the panel slides beside or below.
+   * between its tile and the spread, the paper page fades in over the
+   * notebook, and the panel slides beside or below.
    */
   private animate(dir: "in" | "out", tileImg: HTMLImageElement): Animation[] {
     const photoRect = this.photo.getBoundingClientRect();
@@ -252,7 +239,7 @@ class Viewer {
       this.dialog.show();
       this.grid.inert = true;
     }
-    this.gallery.classList.add("viewing");
+    this.notebook.classList.add("viewing");
   }
 
   private showMap(place: NonNullable<PhotoData["place"]>): void {
@@ -268,24 +255,161 @@ class Viewer {
   }
 }
 
-const viewers = new Map<Element, Viewer>();
-for (const gallery of document.querySelectorAll<HTMLElement>(".gallery")) {
-  viewers.set(gallery, new Viewer(gallery));
+
+// --- notebook ------------------------------------------------------------------
+
+const notebook = document.querySelector<HTMLElement>(".notebook");
+if (notebook) setUpNotebook(notebook);
+
+function setUpNotebook(notebook: HTMLElement): void {
+  const viewer = new Viewer(notebook);
+  const pages = notebook.querySelector<HTMLElement>(".pages-post")!;
+  const posts = new Map([...notebook.querySelectorAll<HTMLElement>(".post")].map((p) => [p.id, p]));
+  const rows = new Map([...notebook.querySelectorAll<HTMLAnchorElement>(".row")].map((r) => [r.dataset.slug!, r]));
+  const newest = notebook.dataset.newest!;
+  // the inline script in photos.astro already turned to the linked post.
+  let current = [...posts.values()].find((p) => !p.hidden)?.id ?? "";
+  // a page turn still waiting on its view transition; a newer turn wins over it.
+  let pending: ViewTransition | null = null;
+  let turnId = 0;
+  const cancelPending = () => {
+    turnId++;
+    pending?.skipTransition();
+    pending = null;
+  };
+
+  const linked = (): string => {
+    const slug = decodeURIComponent(location.hash.slice(1));
+    return posts.has(slug) ? slug : "";
+  };
+
+  function markRow(): void {
+    for (const [slug, row] of rows) {
+      const on = slug === current;
+      row.classList.toggle("sketch-lite", on);
+      if (on) row.setAttribute("aria-current", "true");
+      else row.removeAttribute("aria-current");
+    }
+  }
+
+  /** turns to a post, or on phones with no post to the contents. */
+  function turnTo(slug: string): void {
+    const open = slug || (phone.matches ? "" : newest);
+    current = open;
+    notebook.dataset.view = open ? "post" : "contents";
+    for (const [id, post] of posts) post.hidden = id !== open;
+    markRow();
+  }
+
+  /**
+   * desktop: the chosen row's cover print travels into the big print on the
+   * facing page while the old page gives way. a view transition, since the two
+   * prints are different elements in different columns.
+   */
+  function turnWithMotion(slug: string): Promise<unknown> {
+    cancelPending();
+    const cover = rows.get(slug)?.querySelector<HTMLElement>(".row-cover");
+    const lead = posts.get(slug)?.querySelector<HTMLElement>(".lead img");
+    const pageTop = pages.getBoundingClientRect().top;
+    // a turn that needs a scroll, or one nobody should see move, just swaps.
+    if (phone.matches || reduceMotion.matches || !document.startViewTransition || !cover || !lead || pageTop < 0) {
+      turnTo(slug);
+      if (phone.matches || pageTop < 0) scrollToNotebook();
+      return Promise.resolve();
+    }
+    const id = turnId;
+    cover.style.viewTransitionName = "post-cover";
+    const turn = document.startViewTransition(() => {
+      cover.style.viewTransitionName = "";
+      if (id !== turnId) return;
+      lead.style.viewTransitionName = "post-cover";
+      turnTo(slug);
+    });
+    pending = turn;
+    turn.finished.finally(() => {
+      cover.style.viewTransitionName = "";
+      lead.style.viewTransitionName = "";
+      if (pending === turn) pending = null;
+    });
+    return turn.updateCallbackDone.catch(() => {});
+  }
+
+  function scrollToNotebook(): void {
+    // the phone top bar is sticky; the notebook's scroll-margin keeps it clear.
+    notebook.scrollIntoView({ block: "start" });
+  }
+
+  async function go(link: HTMLAnchorElement): Promise<void> {
+    const slug = link.dataset.slug!;
+    if (slug === current) return;
+    const fromContents = link.classList.contains("row");
+    await viewer.close(false);
+    history.pushState({ fromContents }, "", `#${slug}`);
+    await turnWithMotion(slug);
+    if (current !== slug) return;
+    // keep the keyboard where it was: a desktop row stays focused beside the
+    // page it opened; a turn button hands over to the same button on the new
+    // page, so it can be pressed again; on phones the contents are gone, so
+    // focus lands on the post's title.
+    if (fromContents && !phone.matches) return;
+    const post = posts.get(slug)!;
+    const turns = [...link.parentElement!.children];
+    const twin = !fromContents && post.querySelectorAll<HTMLElement>(".post-turn .turn")[turns.indexOf(link)];
+    (twin instanceof HTMLAnchorElement ? twin : post.querySelector<HTMLElement>(".post-title"))?.focus({ preventScroll: true });
+  }
+
+  // rows and prev/next are plain links; with js they turn the page in place.
+  notebook.addEventListener("click", (e) => {
+    const me = e as MouseEvent;
+    if (me.defaultPrevented || me.button !== 0 || me.metaKey || me.ctrlKey || me.shiftKey || me.altKey) return;
+    const link = (e.target as Element).closest<HTMLAnchorElement>("a.row, a.turn, a.post-back");
+    if (!link) return;
+    e.preventDefault();
+    if (link.classList.contains("post-back")) {
+      // back the way they came when they came from the contents; otherwise
+      // (a shared link) swap the post for the contents without a new entry.
+      if ((history.state as { fromContents?: boolean } | null)?.fromContents) history.back();
+      else {
+        history.replaceState(null, "", location.pathname + location.search);
+        cancelPending();
+        turnTo("");
+        scrollToNotebook();
+      }
+      return;
+    }
+    go(link);
+  });
+
+  // the browser's back and forward, and a hash typed or linked on the page.
+  const follow = async () => {
+    const slug = linked();
+    if (slug === current && (slug || !phone.matches)) return;
+    cancelPending();
+    await viewer.close(false);
+    turnTo(slug);
+    if (phone.matches) scrollToNotebook();
+  };
+  addEventListener("popstate", follow);
+  addEventListener("hashchange", follow);
+
+  // phone and desktop disagree on what "no post" shows; a stranded dialog can't survive the switch either.
+  phone.addEventListener("change", () => {
+    cancelPending();
+    viewer.close(false);
+    turnTo(linked() || (phone.matches ? "" : current));
+  });
+
+  // the kind tabs narrow the contents to one kind.
+  const tabs = [...notebook.querySelectorAll<HTMLButtonElement>(".kind-tab")];
+  for (const tab of tabs) {
+    tab.addEventListener("click", () => {
+      const kind = tab.dataset.kind!;
+      for (const t of tabs) t.setAttribute("aria-pressed", String(t === tab));
+      for (const group of notebook.querySelectorAll<HTMLElement>(".kind-group")) {
+        group.hidden = kind !== "all" && group.dataset.kind !== kind;
+      }
+    });
+  }
+
+  markRow();
 }
-
-// switching between the phone and desktop layouts while open would strand the dialog.
-phone.addEventListener("change", () => {
-  for (const v of viewers.values()) v.close(false);
-});
-
-// --- deep links --------------------------------------------------------------
-
-// a link like /photos#japan-2023 (from the About page) arrives with that trip open
-function openLinkedTrip(): void {
-  const linked = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
-  if (!linked?.classList.contains("trip")) return;
-  const toggle = linked.querySelector<HTMLButtonElement>(".trip-toggle");
-  if (toggle?.getAttribute("aria-expanded") !== "true") toggle?.click();
-}
-openLinkedTrip();
-addEventListener("hashchange", openLinkedTrip);

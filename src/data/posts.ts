@@ -28,8 +28,33 @@ export interface Photo {
   place?: Place;
 }
 
-export interface Trip {
+/** what a post is about; each kind gets its own group on the contents page. */
+export type Kind = "trips" | "kitchen" | "pets" | "odds";
+
+/** the contents page lists kinds in this order; a kind with no posts is left out. */
+export const kinds: { id: Kind; label: string }[] = [
+  { id: "trips", label: "Trips" },
+  { id: "kitchen", label: "Kitchen" },
+  { id: "pets", label: "Pets" },
+  { id: "odds", label: "Odds and ends" },
+];
+
+/**
+ * One post on /photos: a trip, a dish, a pet, anything with a story. Holds
+ * one photo or a dozen. `story` sits under the title on the open page (a
+ * blank line starts a new paragraph); each photo keeps its own title, story
+ * and place for the viewer. Leave `story` out until there is one to tell.
+ */
+export interface Post {
+  kind: Kind;
   title: string;
+  /** shown beside the title unless the title already says it ("Japan 2023"). */
+  year: number;
+  story?: string;
+  /** which photo (0-based) is the cover in the contents and the big print. default 0. */
+  cover?: number;
+  /** URL fragment, e.g. "japan-2023". default: made from the title. set it to keep an old link working after a rename. */
+  slug?: string;
   photos: Photo[];
 }
 
@@ -39,9 +64,12 @@ export const imageBase =
 
 const untitled = (...files: string[]): Photo[] => files.map((file) => ({ file, alt: "" }));
 
-export const trips: Trip[] = [
+// newest year first on the page; posts from the same year keep this order.
+export const posts: Post[] = [
   {
+    kind: "trips",
     title: "Japan 2023",
+    year: 2023,
     // coordinates are approximate public landmarks; adjust freely.
     photos: [
       {
@@ -96,7 +124,9 @@ export const trips: Trip[] = [
     ],
   },
   {
+    kind: "trips",
     title: "Singapore 2023",
+    year: 2023,
     // coordinates are approximate public landmarks; adjust freely.
     photos: [
       {
@@ -139,7 +169,9 @@ export const trips: Trip[] = [
     ],
   },
   {
+    kind: "trips",
     title: "Cali 2023",
+    year: 2023,
     photos: untitled(
       "IMG_7801.jpeg", "IMG_8168.jpeg", "IMG_7894.jpeg",
       "IMG_8008.jpeg", "IMG_8014.jpeg", "IMG_7955.jpeg",
@@ -147,7 +179,9 @@ export const trips: Trip[] = [
     ),
   },
   {
+    kind: "trips",
     title: "Boston 2024",
+    year: 2024,
     photos: untitled(
       "IMG_0813.jpeg", "IMG_0545.jpeg", "IMG_0950.jpeg",
       "IMG_0938.jpeg", "IMG_0538.jpeg", "IMG_0818.jpeg",
@@ -156,6 +190,22 @@ export const trips: Trip[] = [
   },
 ];
 
-/** URL fragment for a trip on /photos, e.g. "japan-2023"; the About page links to it. */
-export const tripSlug = (trip: Trip): string =>
-  trip.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+/** URL fragment for a post on /photos, e.g. "japan-2023"; the About page links to trips by it. */
+export const postSlug = (post: Post): string =>
+  post.slug ?? post.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/** the post's photos with its cover first: the big print, then the rest in order. */
+export const coverFirst = (post: Post): Photo[] => {
+  const i = Math.min(Math.max(post.cover ?? 0, 0), post.photos.length - 1);
+  return [post.photos[i], ...post.photos.filter((_, j) => j !== i)];
+};
+
+/** a few towns the post's photos were taken in ("Chureito Pagoda, Fujiyoshida" -> "Fujiyoshida"), for its contents row. */
+export const placesOf = (post: Post, max = 3): string[] => {
+  const towns = post.photos.flatMap((p) => (p.place ? [p.place.name.split(",").pop()!.trim()] : []));
+  return [...new Set(towns)].slice(0, max);
+};
+
+/** newest year first; within a year, the order in `posts`. */
+export const byNewest = (list: Post[]): Post[] =>
+  list.map((post, i) => ({ post, i })).sort((a, b) => b.post.year - a.post.year || a.i - b.i).map((x) => x.post);

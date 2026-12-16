@@ -1,73 +1,215 @@
 ---
 import Default from "../layouts/Default.astro";
-import { imageBase, trips, tripSlug } from "../data/trips";
+import { byNewest, coverFirst, imageBase, kinds, placesOf, posts, postSlug, type Post } from "../data/posts";
 import "../styles/photos.css";
 import Sketch from "../components/Sketch.astro";
+
+// the contents page: one group per kind that has posts, newest first in each.
+const groups = kinds
+  .map((kind) => ({ ...kind, posts: byNewest(posts.filter((p) => p.kind === kind.id)) }))
+  .filter((group) => group.posts.length > 0);
+// the open page steps through posts in the order the contents list them.
+const sequence = groups.flatMap((group) => group.posts);
+const newest = byNewest(posts)[0];
+
+const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+// "Japan 2023" already says its year.
+const meta = (post: Post) =>
+  [!post.title.includes(String(post.year)) && post.year, count(post.photos.length, "photo")].filter(Boolean).join(" · ");
+const paragraphs = (text: string) =>
+  text
+    .split(/\n\s*\n/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+// the mosaic has a build for each small count; five and up share one.
+const build = (n: number) => (n <= 4 ? `mosaic-${n}` : "mosaic-many");
+
+/**
+ * five and up, on a 12-column grid: the big print with its neighbours, then
+ * rows of the rest, sized so every row ends flush. a row of k prints gives
+ * each 12/k columns and widens them to keep the rows one height. the lead
+ * block is either the big print beside four (uses 5) or beside two (uses 3),
+ * whichever leaves the rest in rows of 3 and 4 rather than 2.
+ */
+const rowsFor = (rest: number): number[] | null => {
+  const rows: number[] = [];
+  while (rest > 7) {
+    rows.push(4);
+    rest -= 4;
+  }
+  const tail: Record<number, number[] | null> = { 0: [], 1: null, 2: [2], 3: [3], 4: [4], 5: [3, 2], 6: [3, 3], 7: [4, 3] };
+  return tail[rest] && [...rows, ...tail[rest]!];
+};
+const manyLayout = (n: number): { span: number; ratio?: string }[] => {
+  const pairs = (rows: number[] | null) => (rows ? rows.filter((k) => k === 2).length : Infinity);
+  const four = rowsFor(n - 5);
+  const two = rowsFor(n - 3);
+  const wide = pairs(four) <= pairs(two);
+  const rows = (wide ? four : two)!;
+  const head = wide ? [{ span: 6 }, ...Array(4).fill({ span: 3 })] : [{ span: 8 }, { span: 4 }, { span: 4 }];
+  // a 3-column print is square; wider ones keep its height.
+  const tail = rows.flatMap((k) => Array(k).fill({ span: 12 / k, ratio: `${12 / k} / 3` }));
+  return [...head, ...tail];
+};
+const cellStyle = (n: number, j: number) => {
+  if (n < 5) return undefined;
+  const cell = manyLayout(n)[j];
+  return `--span: ${cell.span}` + (cell.ratio ? `; --ratio: ${cell.ratio}` : "");
+};
 ---
 <Default title="Photos">
-{trips.map((trip, t) => (
-    <section class="trip" id={tripSlug(trip)}>
-        <h1 class="trip-title">
-            <button type="button" class="trip-toggle" aria-expanded="false" aria-controls={`trip-${t}`}>
-                {trip.title}
-                <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
-            </button>
-        </h1>
-        <div class="trip-body" id={`trip-${t}`}>
-            <div class="trip-body-inner">
-                <div class="gallery sketch">
-                    <Sketch />
-                    <ul class="gallery-grid">
-                        {trip.photos.map((photo, i) => (
-                            <li>
-                                <button
-                                    type="button"
-                                    class="tile"
-                                    aria-label={`Open ${photo.title || photo.alt || `photo ${i + 1} of ${trip.photos.length}`}`}
-                                    data-photo={JSON.stringify({
-                                        src: imageBase + photo.file,
-                                        alt: photo.alt,
-                                        title: photo.title,
-                                        story: photo.story,
-                                        place: photo.place,
-                                    })}
-                                >
-                                    <img src={imageBase + photo.file} alt="" loading="lazy" decoding="async" />
-                                </button>
-                            </li>
-                        ))}
-                    </ul>
+<h1 class="page-title">Photos</h1>
 
-                    <dialog class="viewer" aria-label="Photo details">
-                        <div class="viewer-spread">
-                            <div class="viewer-photo">
-                                <img alt="" />
-                            </div>
-                            <div class="viewer-panel">
-                                <div class="viewer-panel-inner">
-                                    <h2 class="viewer-title"></h2>
-                                    <div class="viewer-story"></div>
-                                    <figure class="viewer-place">
-                                        <div class="viewer-map"></div>
-                                        <figcaption>
-                                            <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
-                                            <span class="viewer-place-name"></span>
-                                        </figcaption>
-                                    </figure>
+{sequence.length === 0 ? (
+    <p>Nothing here yet.</p>
+) : (
+    <div class="notebook sketch" data-newest={postSlug(newest)}>
+        <Sketch />
+        <div class="notebook-pages">
+            <nav class="contents" id="contents" aria-label="Posts">
+                {groups.length > 1 && (
+                    <div class="kind-tabs" role="group" aria-label="Show">
+                        <button type="button" class="kind-tab" data-kind="all" aria-pressed="true">Everything</button>
+                        {groups.map((group) => (
+                            <button type="button" class="kind-tab" data-kind={group.id} aria-pressed="false">{group.label}</button>
+                        ))}
+                    </div>
+                )}
+                {groups.map((group) => (
+                    <section class="kind-group" data-kind={group.id} aria-labelledby={`kind-${group.id}`}>
+                        <h2 class="kind-title" id={`kind-${group.id}`}>
+                            {group.label}
+                            <span class="kind-count">{count(group.posts.length, "post")}</span>
+                        </h2>
+                        <ul class="rows">
+                            {group.posts.map((post) => {
+                                const cover = coverFirst(post)[0];
+                                const places = placesOf(post);
+                                return (
+                                    <li>
+                                        <a class="row" href={`#${postSlug(post)}`} data-slug={postSlug(post)}>
+                                            <img class="row-cover" src={imageBase + cover.file} alt="" decoding="async" />
+                                            <span class="row-text">
+                                                <span class="row-title">{post.title}</span>
+                                                <span class="row-meta">{meta(post)}</span>
+                                                {places.length > 0 && <span class="row-places">{places.join(", ")}</span>}
+                                            </span>
+                                        </a>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </section>
+                ))}
+                <div class="contents-end sk-rule" aria-hidden="true"></div>
+            </nav>
+
+            <div class="pages-post">
+                {sequence.map((post, i) => {
+                    const slug = postSlug(post);
+                    const prev = sequence[i - 1];
+                    const next = sequence[i + 1];
+                    const photos = coverFirst(post);
+                    return (
+                        <article class="post" id={slug} aria-labelledby={`${slug}-title`}>
+                            <div class="post-bar">
+                                <a class="post-back ink-button sketch-lite" href="#contents" aria-label="Back to contents">
+                                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                                    Contents
+                                </a>
+                                <div class="post-turn">
+                                    {prev ? (
+                                        <a class="turn" href={`#${postSlug(prev)}`} data-slug={postSlug(prev)} aria-label={`Previous: ${prev.title}`}>
+                                            <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+                                        </a>
+                                    ) : (
+                                        <span class="turn" aria-hidden="true"><i class="fa-solid fa-chevron-left"></i></span>
+                                    )}
+                                    {next ? (
+                                        <a class="turn" href={`#${postSlug(next)}`} data-slug={postSlug(next)} aria-label={`Next: ${next.title}`}>
+                                            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                                        </a>
+                                    ) : (
+                                        <span class="turn" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>
+                                    )}
                                 </div>
                             </div>
-                            <button type="button" class="viewer-close" aria-label="Close photo">
-                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                            </button>
-                        </div>
-                    </dialog>
-                </div>
+                            <h2 class="post-title" id={`${slug}-title`} tabindex="-1">{post.title}</h2>
+                            <p class="post-meta">{meta(post)}</p>
+                            {post.story && (
+                                <div class="post-story">
+                                    {paragraphs(post.story).map((text) => <p>{text}</p>)}
+                                </div>
+                            )}
+                            <ul class={`mosaic ${build(photos.length)}`}>
+                                {photos.map((photo, j) => (
+                                    <li class={j === 0 ? "lead" : undefined} style={cellStyle(photos.length, j)}>
+                                        <button
+                                            type="button"
+                                            class="tile"
+                                            aria-label={`Open ${photo.title || photo.alt || `photo ${j + 1} of ${photos.length}`}`}
+                                            data-photo={JSON.stringify({
+                                                src: imageBase + photo.file,
+                                                alt: photo.alt,
+                                                title: photo.title,
+                                                story: photo.story,
+                                                place: photo.place,
+                                            })}
+                                        >
+                                            <img src={imageBase + photo.file} alt="" loading="lazy" decoding="async" />
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        </article>
+                    );
+                })}
             </div>
         </div>
-    </section>
-))}
-</Default>
+
+        <dialog class="viewer" aria-label="Photo details">
+            <div class="viewer-spread">
+                <div class="viewer-photo">
+                    <img alt="" />
+                </div>
+                <div class="viewer-panel">
+                    <div class="viewer-panel-inner">
+                        <h2 class="viewer-title"></h2>
+                        <div class="viewer-story"></div>
+                        <figure class="viewer-place">
+                            <div class="viewer-map"></div>
+                            <figcaption>
+                                <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                                <span class="viewer-place-name"></span>
+                            </figcaption>
+                        </figure>
+                    </div>
+                </div>
+                <button type="button" class="viewer-close" aria-label="Close photo">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </div>
+        </dialog>
+    </div>
+)}
+
+<!-- turns to the linked post before first paint, so the page never shows every
+     post stacked and then snaps shut. photos.ts takes over from here. -->
+<script is:inline>
+  (() => {
+    const notebook = document.querySelector(".notebook");
+    if (!notebook) return;
+    const posts = [...notebook.querySelectorAll(".post")];
+    const linked = decodeURIComponent(location.hash.slice(1));
+    const phone = matchMedia("(max-width: 700px)").matches;
+    const open = posts.some((p) => p.id === linked) ? linked : phone ? "" : notebook.dataset.newest;
+    notebook.classList.add("js");
+    notebook.dataset.view = open ? "post" : "contents";
+    for (const post of posts) post.hidden = post.id !== open;
+  })();
+</script>
 
 <script>
   import "../scripts/photos";
 </script>
+</Default>

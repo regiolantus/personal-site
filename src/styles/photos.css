@@ -1,99 +1,385 @@
-/* photos page: collapsible trips, each a drawn sheet of photos (src/styles/sketch.css), and the photo viewer that opens on that sheet as a journal spread. */
+/* photos page: a notebook drawn as one sheet (src/styles/sketch.css), its contents page facing the open post, and the photo viewer that opens over the notebook as a journal spread. */
 
 body {
     padding-bottom: 30px;
 }
 
-/* --- trips ------------------------------------------------------------------ */
+/* --- the notebook: one drawn sheet, the contents page facing the open post -- */
 
-.trip-title {
-    margin: 0.5em 0;
-    text-align: center;
+.notebook {
+    max-width: 1240px;
+    margin: 10px 0 2.25rem;
+    /* lands below the phone top bar when a phone turns to a post */
+    scroll-margin-top: 4.5rem;
 }
 
-/* a linked trip (/photos#japan-2023) lands below the phone top bar, not under it */
-@media (max-width: 700px) {
-    .trip {
-        scroll-margin-top: 4.5rem;
-    }
+.notebook-pages {
+    display: grid;
+    grid-template-columns: minmax(260px, 380px) minmax(0, 1fr);
 }
 
-.trip-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4em;
-    min-height: 44px;
-    padding: 0.1em 0.45em;
-    font: inherit;
-    color: inherit;
-    text-shadow: inherit;
-    background: none;
-    border: 0;
-    border-radius: 14px;
+/* the contents stay beside a long post as it scrolls, and scroll on their own
+   once they outgrow the window */
+.contents {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    max-height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ink-faint) transparent;
+    padding: 22px 20px 26px 24px;
+    box-sizing: border-box;
+}
+
+.kind-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.kind-tab {
+    min-height: 2.5rem;
+    padding: 0.15rem 0.75rem;
+    font-size: 1rem;
+    color: var(--ink-soft);
+    background: var(--paper);
+    border: 1.5px solid var(--ink-faint);
+    border-radius: 7px 4px 8px 5px / 5px 8px 4px 7px;
     cursor: pointer;
 }
 
-.trip-toggle i {
-    font-size: 0.5em;
-    transform: rotate(-90deg);
-    transition: transform 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
+.kind-tab[aria-pressed="true"] {
+    font-weight: 700;
+    color: var(--ink);
+    border: 2px solid var(--ink);
 }
 
-.trip-toggle[aria-expanded="true"] i {
-    transform: none;
-}
-
-.trip-toggle:focus-visible {
-    outline: 2px solid #fff;
-    outline-offset: 4px;
+.kind-tab:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
 }
 
 @media (hover: hover) {
-    .trip-toggle:hover {
-        background: rgba(255, 255, 255, 0.08);
+    .kind-tab:hover {
+        color: var(--ink);
+        border-color: var(--ink-soft);
     }
 }
 
-/* height animates from 0 to auto through the grid row; hidden content can't take focus */
-.trip-body {
+.kind-group[hidden] {
+    display: none;
+}
+
+/* the list closes with a drawn rule, the way a contents page ends */
+.contents-end {
+    height: 0;
+    margin: 1.4rem 0.4rem 0.4rem;
+}
+
+.kind-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 1.1rem 0 0.4rem;
+    font-size: 1.3rem;
+    line-height: 1.2;
+    text-shadow: none;
+}
+
+.kind-group:first-child .kind-title {
+    margin-top: 0.1rem;
+}
+
+.kind-count {
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--ink-soft);
+}
+
+.rows {
     display: grid;
-    grid-template-rows: 0fr;
-    visibility: hidden;
-    transition: grid-template-rows 450ms cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 450ms;
-}
-
-.trip-body.open {
-    grid-template-rows: 1fr;
-    visibility: visible;
-    transition-delay: 0s;
-}
-
-.trip-body-inner {
-    min-height: 0;
-    /* clip, not hidden: hidden would make this a scroll container and break the sticky viewer */
-    overflow: clip;
-    /* flow-root holds the sheet's top margin inside, the room its overshooting
-       ink lines need above it */
-    display: flow-root;
-}
-
-/* --- grid ------------------------------------------------------------------- */
-
-/* a contact sheet: the photos laid out on paper with a margin round them */
-.gallery {
-    max-width: 900px;
-    margin: 10px auto 1.75rem;
-    padding: 12px;
-}
-
-.gallery-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
     gap: 6px;
     margin: 0;
     padding: 0;
     list-style: none;
 }
+
+.row {
+    display: grid;
+    grid-template-columns: 62px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    margin: 0 -8px;
+    padding: 7px 8px;
+    color: var(--ink);
+    text-decoration: none;
+    border-radius: 4px;
+}
+
+/* the open post's row is drawn round, one ink pass (.sketch-lite, set by photos.ts) */
+.row.sketch-lite {
+    --sk-line: 2px;
+    --sk-over: 4px;
+}
+
+.row-cover {
+    width: 62px;
+    height: 62px;
+    object-fit: cover;
+    border-radius: 3px;
+    background: oklch(0.92 0.015 80);
+    box-shadow: 0 6px 12px -6px oklch(0.31 0.035 40 / 0.6);
+}
+
+.row-text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.row-title {
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-underline-offset: 0.18em;
+    text-decoration-thickness: 1.5px;
+}
+
+.row-meta,
+.row-places {
+    font-size: 0.8rem;
+    line-height: 1.3;
+    color: var(--ink-soft);
+}
+
+/* where the photos were taken, one line, the rest trailing off */
+.row-places {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+@media (hover: hover) {
+    .row:hover .row-title {
+        text-decoration-line: underline;
+    }
+}
+
+.row:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+
+/* --- the open post ------------------------------------------------------------ */
+
+.pages-post {
+    min-width: 0;
+    /* the notebook's fold, straight, the full height of the sheet */
+    border-left: 1.5px solid var(--ink-faint);
+}
+
+.post {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    padding: 24px 30px 30px 32px;
+}
+
+.post[hidden] {
+    display: none;
+}
+
+/* without js every post shows, one after another down the page */
+.notebook:not(.js) .post + .post {
+    border-top: 1.5px solid var(--ink-faint);
+}
+
+.post-bar {
+    display: contents;
+}
+
+/* only phones go back to a contents page; on desktop it is beside the post */
+.post-back {
+    display: none;
+}
+
+.post-turn {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: flex;
+    gap: 10px;
+    margin-left: 1rem;
+}
+
+.turn {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    box-sizing: border-box;
+    font-size: 1rem;
+    color: var(--ink);
+    text-decoration: none;
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    border-radius: 50%;
+}
+
+span.turn {
+    opacity: 0.3;
+}
+
+a.turn:hover {
+    background: color-mix(in oklch, var(--ink) 8%, var(--paper));
+}
+
+a.turn:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+}
+
+.post-title {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+    font-size: clamp(1.9rem, 1.3rem + 1.8vw, 2.6rem);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    text-shadow: none;
+}
+
+.post-title:focus {
+    outline: none;
+}
+
+.post-meta {
+    grid-column: 1;
+    margin: 0.3rem 0 0;
+    font-size: 1rem;
+    color: var(--ink-soft);
+}
+
+.post-story,
+.mosaic {
+    grid-column: 1 / -1;
+}
+
+.post-story {
+    max-width: 62ch;
+    margin-top: 0.9rem;
+}
+
+.post-story p {
+    margin: 0 0 0.75em;
+    line-height: 1.55;
+    text-wrap: pretty;
+}
+
+.post-story p:last-child {
+    margin-bottom: 0;
+}
+
+/* --- the mosaic: the cover as the big print, the rest beside and below it ---- */
+
+.mosaic {
+    display: grid;
+    gap: 8px;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* spans and shapes come from photos.astro (--span, --ratio), so every row ends flush */
+.mosaic-many {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+.mosaic-many li {
+    grid-column: span var(--span, 3);
+}
+
+.mosaic-many li:not(.lead) .tile img {
+    aspect-ratio: var(--ratio, 1);
+}
+
+.mosaic-many .lead {
+    grid-row: span 2;
+}
+
+.mosaic-3 .lead {
+    grid-column: span 2;
+    grid-row: span 2;
+}
+
+.mosaic-3,
+.mosaic-4 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.mosaic-4 .lead {
+    grid-column: 1 / -1;
+}
+
+.mosaic-4 .lead .tile img {
+    aspect-ratio: 16 / 9;
+}
+
+.mosaic-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mosaic-2 .tile img {
+    aspect-ratio: 4 / 5;
+}
+
+.mosaic-1 .tile img {
+    aspect-ratio: 4 / 3;
+}
+
+/* the big print and its two neighbours fill their square cells exactly */
+.mosaic-3 .lead .tile,
+.mosaic-many .lead .tile {
+    height: 100%;
+}
+
+.mosaic-3 .lead .tile img,
+.mosaic-many .lead .tile img {
+    height: 100%;
+}
+
+.mosaic .tile {
+    border-radius: 3px;
+    box-shadow:
+        inset 0 0 0 1px var(--ink-faint),
+        0 10px 24px -14px oklch(0.31 0.035 40 / 0.55);
+}
+
+/* --- turning the page (photos.ts): the cover print travels into the big print */
+
+::view-transition-group(post-cover) {
+    animation-duration: 460ms;
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* the two prints differ in shape; both crop to the travelling frame */
+::view-transition-old(post-cover),
+::view-transition-new(post-cover) {
+    height: 100%;
+    object-fit: cover;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 260ms;
+}
+
+/* --- photos -------------------------------------------------------------------- */
 
 .tile {
     position: relative;
@@ -127,7 +413,7 @@ body {
     opacity: 0;
 }
 
-/* the square lives on the image (not the button) so the collapsing trip row can measure it */
+/* the square lives on the image, so each mosaic build can reshape its prints */
 .tile img {
     position: relative;
     display: block;
@@ -152,13 +438,14 @@ body {
     }
 }
 
+/* drawn on the paper round the print, so it reads on bright and dark photos alike */
 .tile:focus-visible {
     z-index: 1;
-    outline: 3px solid #fff;
-    outline-offset: -3px;
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
 }
 
-/* --- viewer: desktop opens inside the gallery box ------------------------------ */
+/* --- viewer: desktop opens inside the notebook --------------------------------- */
 
 .viewer {
     position: absolute;
@@ -175,7 +462,7 @@ body {
     border: 0;
 }
 
-/* a clean page laid over the contact sheet, inside its ink line. on its own
+/* a clean page laid over the notebook, inside its ink line. on its own
    layer so opening and closing can fade it. */
 .viewer::before {
     content: "";
@@ -184,7 +471,7 @@ body {
     background: var(--paper);
 }
 
-/* the spread stays in view while a gallery taller than the window scrolls past */
+/* the spread stays in view while a notebook taller than the window scrolls past */
 .viewer-spread {
     position: sticky;
     top: 16px;
@@ -374,6 +661,128 @@ body {
     filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
 }
 
+/* --- phones: the pages take turns, the contents and then a post on its own --- */
+
+@media (max-width: 700px) {
+    .notebook {
+        margin-top: 4px;
+    }
+
+    .notebook-pages {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .contents {
+        position: static;
+        max-height: none;
+        overflow: visible;
+        padding: 18px 16px 22px;
+    }
+
+    .pages-post {
+        border-left: 0;
+    }
+
+    .notebook:not(.js) .pages-post {
+        border-top: 1.5px solid var(--ink-faint);
+    }
+
+    .notebook.js[data-view="contents"] .pages-post,
+    .notebook.js[data-view="post"] .contents {
+        display: none;
+    }
+
+    .post {
+        padding: 16px 16px 22px;
+    }
+
+    .notebook.js .post-bar {
+        display: flex;
+        grid-column: 1 / -1;
+        grid-row: 1;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .notebook.js .post-title,
+    .notebook.js .post-meta {
+        grid-row: auto;
+    }
+
+    .notebook.js .post-back {
+        display: inline-flex;
+        white-space: nowrap;
+        padding-inline: 0.9rem;
+        align-items: center;
+        gap: 0.5em;
+        min-height: 44px;
+        box-sizing: border-box;
+        text-decoration: none;
+    }
+
+    .notebook.js .post-turn {
+        margin-left: auto;
+    }
+
+    .mosaic {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .mosaic .lead {
+        grid-column: 1 / -1;
+        grid-row: auto;
+    }
+
+    .mosaic .lead .tile,
+    .mosaic .lead .tile img {
+        height: auto;
+    }
+
+    .mosaic .lead .tile img {
+        aspect-ratio: 4 / 3;
+    }
+
+    .mosaic-many li {
+        grid-column: auto;
+    }
+
+    .mosaic-many .lead {
+        grid-column: 1 / -1;
+    }
+
+    .mosaic-many li:not(.lead) .tile img {
+        aspect-ratio: 1;
+    }
+
+    /* an odd print left after the lead takes the last row whole */
+    .mosaic-many li:last-child:nth-child(even) {
+        grid-column: 1 / -1;
+    }
+
+    .mosaic-many li:last-child:nth-child(even) .tile img {
+        aspect-ratio: 2 / 1;
+    }
+
+    .mosaic-1 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mosaic-2 .lead {
+        grid-column: auto;
+    }
+
+    .mosaic-2 .lead .tile img {
+        aspect-ratio: 4 / 5;
+    }
+
+    .mosaic-4 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
 /* --- phones: full-screen modal, photo on top, panel below --------------------- */
 
 html:has(.viewer:modal) {
@@ -381,15 +790,6 @@ html:has(.viewer:modal) {
 }
 
 @media (max-width: 700px) {
-    .gallery {
-        padding: 8px;
-    }
-
-    .gallery-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 5px;
-    }
-
     .viewer {
         position: fixed;
         width: 100%;
@@ -459,8 +859,6 @@ html:has(.viewer:modal) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .trip-body,
-    .trip-toggle i,
     .tile img {
         transition: none;
     }
