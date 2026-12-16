@@ -1,7 +1,7 @@
 ---
 import Default from "../layouts/Default.astro";
 import ProteinViewer from "../components/ProteinViewer.astro";
-import { trips, tripSlug } from "../data/trips";
+import { posts, postSlug } from "../data/posts";
 
 const languages = [
   ["English", "native"],
@@ -37,8 +37,8 @@ const nextUp = [
 
 /** /photos link for a country with a trip there ("Japan" -> "Japan 2023"), if any. */
 const photosFor = (country: string) => {
-  const trip = trips.find((t) => t.title.startsWith(country + " "));
-  return trip && `/photos#${tripSlug(trip)}`;
+  const trip = posts.find((p) => p.kind === "trips" && p.title.startsWith(country + " "));
+  return trip && `/photos#${postSlug(trip)}`;
 };
 ---
 <Default title="About">
