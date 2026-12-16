@@ -82,9 +82,9 @@ describe("matchTaste", () => {
 
 describe("matchLabel", () => {
   it.each([
-    [1, "Same wavelength"],
-    [0.8, "Same wavelength"],
-    [0.795, "Same wavelength"],
+    [1, "Shotgun + Full Aux Control"],
+    [0.8, "Shotgun + Full Aux Control"],
+    [0.795, "Shotgun + Full Aux Control"],
     [0.79, "Co-DJs"],
     [0.6, "Co-DJs"],
     [0.45, "Aux privileges granted"],

@@ -10,6 +10,7 @@ import { userAgent } from "../site";
 import { createPacer, PacerBusy } from "./pacer";
 
 export const LISTENBRAINZ_USER = "regiolantus";
+export const LASTFM_PROFILE = "https://www.last.fm/user/regiolantus";
 export const LISTENBRAINZ_PROFILE = `https://listenbrainz.org/user/${LISTENBRAINZ_USER}/`;
 
 const ROOT = "https://api.listenbrainz.org/1";
