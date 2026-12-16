@@ -105,7 +105,7 @@ const when = (iso: string) =>
     <section aria-labelledby="held">
       <h2 id="held">Held for review {held.length > 0 && <span class="inbox-count">{held.length}</span>}</h2>
       <p class="inbox-note">Comments automod kept off the site. Approve to publish, or delete.</p>
-      {held.length === 0 && <p class="inbox-empty">Nothing waiting.</p>}
+      {held.length === 0 && <p class="inbox-empty">There are no messages waiting to be approved.</p>}
       <ul class="inbox-list">
         {held.map((c) => (
           <li class="inbox-item sketch-lite is-flagged">

@@ -26,7 +26,7 @@ const page = Astro.url.pathname.replace(/\.html$/, "").replace(/\/$/, "") || "/"
       <fieldset class="comments-visibility">
         <legend>Who can read it?</legend>
         <label><input type="radio" name="visibility" value="public" checked> Everyone, as a comment on this page</label>
-        <label><input type="radio" name="visibility" value="private"> Only {ownerName}, as a private message</label>
+        <label><input type="radio" name="visibility" value="private"> Private message</label>
       </fieldset>
     )}
     <p class="comments-owner-note" hidden>Signed in as the owner: this posts as {ownerName}, marked as yours.</p>

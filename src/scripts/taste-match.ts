@@ -73,7 +73,7 @@ export function matchTaste(mine: ArtistCount[], theirs: ArtistCount[]): TasteMat
  */
 export function matchLabel(score: number): string {
   const percent = Math.round(score * 100);
-  if (percent >= 80) return "Same wavelength";
+  if (percent >= 80) return "Shotgun + Full Aux Control";
   if (percent >= 60) return "Co-DJs";
   if (percent >= 40) return "Aux privileges granted";
   if (percent >= 20) return "Aux on probation";
