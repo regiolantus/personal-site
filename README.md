@@ -14,9 +14,8 @@ and optionally send discord notifications via webhook
 | `src/pages/api/messages.ts` | private messages api (POST only, turnstile check; never shown on the site) |
 | `src/pages/messages.astro` | the messages page: public comments, or a private message to the owner. `/random-stuff` 301s here (`public/_redirects`) |
 | `src/pages/inbox.astro` | the owner's inbox (`OWNER_PASSWORD`): private messages, comments automod held, and hiding live comments |
-| `src/pages/api/anki.ts` | anki review heatmap (GET), pushes from the add-on (POST, `ANKI_TOKEN`) |
+| `src/pages/api/anki.ts` | anki review heatmap (GET), pushes from the [anki add-on](https://github.com/regiolantus/anki-site-stats) (POST, `ANKI_TOKEN`) |
 | `src/scripts/anilist-year.ts` | anilist heatmap and latest update card, loaded in the browser from the public graphql api (no key); anilist blocks requests from cloudflare workers |
-| `anki-addon/` | anki add-on that pushes daily reviews to the site; setup in its readme |
 | `src/server/` | worker-only code (discord notifications, automod in `moderation.ts`, owner sign-in in `owner.ts`) |
 | `src/layouts/`, `src/components/` | page shell, sidebar, socials, comments section |
 | `src/data/` | nav links, social links, photo trips |
@@ -65,7 +64,6 @@ other scripts:
 npm test               # api routes, server code, components, browser scripts
 npm run test:coverage  # same, with a coverage report in coverage/
 npm run test:live      # real deezer, listenbrainz, github and turnstile apis
-npm run test:addon     # the anki add-on (python 3, stdlib only)
 ```
 
 | path | what |
@@ -74,9 +72,8 @@ npm run test:addon     # the anki add-on (python 3, stdlib only)
 | `test/components/` | renders the real components into `test/client/fixtures/`. after changing a component's markup, run `npm test -- -u` to refresh them |
 | `test/client/` | browser scripts (comments, heatmap, now playing) in happy-dom, mounted on those fixtures |
 | `test/live/` | contract tests against the real third-party apis; set `LIVE_DISCORD_WEBHOOK_URL` to also post a test message to a webhook |
-| `anki-addon/tests/` | the add-on's payload, send and hooks, with anki stubbed and a real sqlite revlog |
 
-ci runs `npm test` and the add-on tests on every push (`.github/workflows/test.yml`), the live tests weekly, and `deploy.yml` deploys only when `npm test` passes.
+ci runs `npm test` on every push (`.github/workflows/test.yml`), the live tests weekly, and `deploy.yml` deploys only when `npm test` passes.
 
 ## first deploy
 
@@ -84,6 +81,6 @@ ci runs `npm test` and the add-on tests on every push (`.github/workflows/test.y
 2. `npx cf d1 create --name regiolantus-comments`, then put the printed id in `cloudflare.config.ts` (`DB` binding).
 3. create a turnstile widget for your workers.dev or custom domain. site key goes in `TURNSTILE_SITE_KEY` in `src/site.ts`; secret key goes in the `TURNSTILE_SECRET` github secret.
 4. create a cloudflare api token with workers scripts and D1 edit permissions.
-5. add github actions secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `TURNSTILE_SECRET`, `OWNER_PASSWORD` (the password for `/inbox`; changing it signs you out), and optionally `DISCORD_WEBHOOK_URL`, `DISCORD_MESSAGES_WEBHOOK_URL` (a second webhook so private messages go to their own channel) and `ANKI_TOKEN` (see `anki-addon/README.md`).
+5. add github actions secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `TURNSTILE_SECRET`, `OWNER_PASSWORD` (the password for `/inbox`; changing it signs you out), and optionally `DISCORD_WEBHOOK_URL`, `DISCORD_MESSAGES_WEBHOOK_URL` (a second webhook so private messages go to their own channel) and `ANKI_TOKEN` (the token the [anki add-on](https://github.com/regiolantus/anki-site-stats) sends).
 6. push to `main`. `.github/workflows/deploy.yml` builds, type-checks, migrates D1 and deploys. it also redeploys after each weekly last.fm chart update.
 

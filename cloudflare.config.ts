@@ -29,7 +29,7 @@ export default defineConfig({
       // discord webhook for private messages, so they land in their own channel.
       // unset: they go to DISCORD_WEBHOOK_URL with the comments.
       DISCORD_MESSAGES_WEBHOOK_URL: bindings.secret(),
-      // bearer token the anki add-on (anki-addon/) sends to POST /api/anki.
+      // bearer token the anki add-on (https://github.com/regiolantus/anki-site-stats) sends to POST /api/anki.
       // unset: the route refuses every push.
       ANKI_TOKEN: bindings.secret(),
       // password the owner signs in with at /inbox (src/server/owner.ts): reads private

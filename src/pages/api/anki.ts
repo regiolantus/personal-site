@@ -1,6 +1,7 @@
 // GET  /api/anki  a year of anki reviews for the home page heatmap.
 // POST /api/anki  replace stored days from `from` on; sent by the anki add-on
-//                 in anki-addon/ with `Authorization: Bearer <ANKI_TOKEN>`.
+//                 with `Authorization: Bearer <ANKI_TOKEN>`
+//                 (https://github.com/regiolantus/anki-site-stats).
 // rendered on demand; DB and ANKI_TOKEN come from cloudflare.config.ts.
 import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";

@@ -1,4 +1,4 @@
-// what the anki add-on (anki-addon/) sends to POST /api/anki.
+// what the anki add-on (https://github.com/regiolantus/anki-site-stats) sends to POST /api/anki.
 
 export interface AnkiDay {
   /** YYYY-MM-DD in anki's calendar. */
