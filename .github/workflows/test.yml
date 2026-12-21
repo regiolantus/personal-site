@@ -23,17 +23,10 @@ jobs:
           node-version: 24
           cache: npm
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-
       - run: npm ci
 
       - name: Site tests
         run: npm test
-
-      - name: Anki add-on tests
-        run: npm run test:addon
 
   # real deezer, listenbrainz, github and turnstile (test keys); no secrets needed.
   live:

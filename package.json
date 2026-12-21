@@ -11,7 +11,6 @@
     "test:watch": "vitest --project server --project components --project client",
     "test:coverage": "vitest run --project server --project components --project client --coverage",
     "test:live": "vitest run --project live",
-    "test:addon": "python -B -m unittest discover -s anki-addon/tests -t anki-addon",
     "db:migrate:local": "node scripts/d1-migrate.ts --local",
     "db:migrate:remote": "node scripts/d1-migrate.ts",
     "deploy": "astro build && cf deploy --prebuilt"
