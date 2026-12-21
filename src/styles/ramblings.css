@@ -1,0 +1,212 @@
+/* ramblings: the list is a stack of small drawn notes (.sketch-lite), a post
+   is one drawn paper sheet (.sketch + <Sketch />, src/styles/sketch.css).
+   text on paper is ink; links are told apart by their underline. */
+
+/* --- the list ---------------------------------------------------------------- */
+
+.rambling-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+  max-width: 70ch;
+}
+
+.rambling-note {
+  padding: 0.85rem 1.1rem 0.9rem;
+  margin-bottom: 1.4rem;
+}
+
+.rambling-note h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+
+.rambling-note h2 a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+/* the whole note is the link's target: a click anywhere on it opens the post */
+.rambling-note h2 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.rambling-note:hover {
+  --sk-line: 2.5px;
+}
+
+.rambling-note:hover h2 a {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+}
+
+.rambling-note h2 a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+.rambling-meta {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.rambling-summary {
+  margin: 0.45rem 0 0;
+  text-wrap: pretty;
+}
+
+/* --- a post ------------------------------------------------------------------ */
+
+.main .rambling-back {
+  margin: 0 0 1rem;
+}
+
+.rambling {
+  max-width: 70ch;
+  padding: clamp(1.1rem, 3vw, 1.75rem) clamp(1.1rem, 3.5vw, 2.25rem) clamp(1.25rem, 3vw, 2rem);
+  /* clear of the shade, which drops 10px below the sheet */
+  margin-bottom: 1rem;
+}
+
+.rambling header h1 {
+  margin: 0;
+  font-size: clamp(1.9rem, 1.4rem + 2.2vw, 2.6rem);
+  line-height: 1.1;
+}
+
+.rambling header .rambling-meta {
+  margin-top: 0.4rem;
+  font-size: 0.95rem;
+}
+
+.rambling-draft {
+  color: var(--petal-ink);
+}
+
+/* the markdown body: plain elements, so styled by tag */
+.rambling-body {
+  margin-top: 1.25rem;
+  /* a step under the site's 1.125rem body: long reading on the sheet */
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+/* ~~struck~~ text. gaegu's own strikeout sits near the cap height, over the
+   tops of the letters, and css can't move a line-through. so the line is
+   drawn instead: a stroke through the middle of the lowercase letters, on
+   each line the text wraps onto */
+.rambling-body :is(del, s) {
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 62% / 100% 1.5px no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.rambling-body > :first-child {
+  margin-top: 0;
+}
+
+.rambling-body > :last-child {
+  margin-bottom: 0;
+}
+
+.rambling-body p,
+.rambling-body ul,
+.rambling-body ol,
+.rambling-body blockquote,
+.rambling-body pre,
+.rambling-body figure {
+  margin: 0 0 1em;
+}
+
+.rambling-body :is(h2, h3, h4) {
+  margin: 1.6em 0 0.4em;
+  line-height: 1.2;
+}
+
+.rambling-body h2 {
+  font-size: 1.5rem;
+}
+
+.rambling-body h3 {
+  font-size: 1.25rem;
+}
+
+.rambling-body h4 {
+  font-size: 1.1rem;
+}
+
+.rambling-body :is(ul, ol) {
+  padding-left: 1.4rem;
+}
+
+.rambling-body li + li {
+  margin-top: 0.25em;
+}
+
+.rambling-body a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.rambling-body a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* style.css rings links in white, for text on the scene; on paper it's ink */
+.main .rambling-body a:focus-visible {
+  outline-color: var(--ink);
+}
+
+.rambling-body blockquote {
+  padding: 0.1em 0 0.1em 1em;
+  border-left: 3px solid var(--ink-faint);
+  color: var(--ink-soft);
+}
+
+.rambling-body hr {
+  border: 0;
+  border-top: 2px dashed var(--ink-faint);
+  margin: 2em 0;
+}
+
+.rambling-body img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 3px;
+  box-shadow: 0 10px 24px -10px oklch(0.31 0.035 40 / 0.55);
+}
+
+.rambling-body code {
+  font-size: 0.9em;
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+  background: color-mix(in oklch, var(--ink) 8%, transparent);
+}
+
+.rambling-body pre {
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  overflow-x: auto;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+/* shiki colors pre itself; plain code blocks get the same light wash as inline code */
+.rambling-body pre:not([style]) {
+  background: color-mix(in oklch, var(--ink) 8%, transparent);
+}
+
+.rambling-body pre code {
+  padding: 0;
+  background: none;
+}

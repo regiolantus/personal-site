@@ -16,6 +16,12 @@ export default defineConfig({
     // (vitest) load this config too, and in ci they have no login to give.
     remoteBindings: process.argv.includes("dev") || process.argv.includes("preview"),
   }),
+  // markdown (src/content/ramblings):
+  // - code blocks stay plain ink on the paper sheet instead of shiki's dark
+  //   theme boxes. styled in src/styles/ramblings.css
+  // - quotes stay as typed: the self-hosted gaegu subset has no curly quotes,
+  //   so smartypants' ’ fell back to another font and left a gap ("I’ m")
+  markdown: { syntaxHighlight: false, smartypants: false },
   // sessions unused; stops adapter provisioning a SESSION KV namespace
   session: false,
   // emit about.html not about/index.html; cloudflare serves it at /about

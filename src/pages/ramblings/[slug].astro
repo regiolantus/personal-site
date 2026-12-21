@@ -1,0 +1,38 @@
+---
+import type { GetStaticPaths } from "astro";
+import { render } from "astro:content";
+import Default from "../../layouts/Default.astro";
+import Sketch from "../../components/Sketch.astro";
+import { getRamblings, formatDate, isoDate, type Rambling } from "../../data/ramblings";
+import "../../styles/ramblings.css";
+
+export const getStaticPaths = (async () => {
+  const posts = await getRamblings();
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  post: Rambling;
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+---
+<Default title={post.data.title} description={post.data.summary} comments>
+<p class="rambling-back"><a href="/ramblings">← All ramblings</a></p>
+
+<article class="rambling sketch">
+  <Sketch />
+  <header>
+    <h1>{post.data.title}</h1>
+    <p class="rambling-meta">
+      <time datetime={isoDate(post.data.date)}>{formatDate(post.data.date)}</time>
+      {post.data.tags.length > 0 && <span> · {post.data.tags.join(", ")}</span>}
+      {post.data.draft && <span class="rambling-draft"> · draft, only shown in dev</span>}
+    </p>
+  </header>
+  <div class="rambling-body">
+    <Content />
+  </div>
+</article>
+</Default>

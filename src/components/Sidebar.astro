@@ -2,12 +2,18 @@
 import { nav } from "../data/nav";
 import "../styles/sidebar.css";
 
-const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+// prerendering sees /about.html and /index.html (build.format "file");
+// cloudflare serves them at /about and /
+const path = Astro.url.pathname.replace(/(index)?\.html$/, "").replace(/\/$/, "") || "/";
+
+/** "page" on the item's own page; "true" on a page under it (/ramblings/some-post). */
+const current = (url: string) =>
+    url === path ? "page" : url !== "/" && path.startsWith(url + "/") ? "true" : undefined;
 ---
 <nav class="sidebar" aria-label="Site">
     {nav.map((item) => (
         <div class="panel sketch-lite">
-            <a href={item.url} aria-current={item.url === path ? "page" : undefined}>{item.title}</a>
+            <a href={item.url} aria-current={current(item.url)}>{item.title}</a>
         </div>
     ))}
 </nav>

@@ -51,12 +51,12 @@
     border-radius: 4px;
 }
 
-/* the current page is drawn in a heavier line */
-.panel:has(a[aria-current="page"]) {
+/* the current page, or the section it sits in, is drawn in a heavier line */
+.panel:has(a[aria-current]) {
     --sk-line: 2.5px;
 }
 
-.panel a[aria-current="page"] {
+.panel a[aria-current] {
     font-weight: 600;
 }
 
@@ -118,8 +118,8 @@
     }
 
     /* on the strip, only the current page keeps its drawn box */
-    .panel:not(:has(a[aria-current="page"]))::before,
-    .panel:not(:has(a[aria-current="page"]))::after {
+    .panel:not(:has(a[aria-current]))::before,
+    .panel:not(:has(a[aria-current]))::after {
         display: none;
     }
 

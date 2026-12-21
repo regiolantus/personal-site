@@ -1,0 +1,29 @@
+---
+import Default from "../../layouts/Default.astro";
+import { getRamblings, formatDate, isoDate } from "../../data/ramblings";
+import "../../styles/ramblings.css";
+
+const posts = await getRamblings();
+---
+<Default title="Ramblings" description="Regi's writing about interests, hobbies and whatever else comes up.">
+<h1 class="page-title">Ramblings</h1>
+<p class="lede">Things I've been thinking about, hobbies, and whatever else comes up.</p>
+
+{posts.length === 0 ? (
+  <p>Nothing here yet. Check back soon!</p>
+) : (
+  <ol class="rambling-list">
+    {posts.map((post) => (
+      <li class="rambling-note sketch-lite">
+        <h2><a href={`/ramblings/${post.id}`}>{post.data.title}</a></h2>
+        <p class="rambling-meta">
+          <time datetime={isoDate(post.data.date)}>{formatDate(post.data.date)}</time>
+          {post.data.tags.length > 0 && <span> · {post.data.tags.join(", ")}</span>}
+          {post.data.draft && <span class="rambling-draft"> · draft</span>}
+        </p>
+        {post.data.summary && <p class="rambling-summary">{post.data.summary}</p>}
+      </li>
+    ))}
+  </ol>
+)}
+</Default>
