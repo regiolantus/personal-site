@@ -188,6 +188,21 @@ export const posts: Post[] = [
       "IMG_0911.jpeg", "IMG_0874.jpeg", "IMG_0581.jpeg",
     ),
   },
+  {
+    kind: "kitchen",
+    title: "Dishes",
+    // photos span 2022 to 2026; year is the newest.
+    year: 2026,
+    photos: [
+      { file: "20260311_194532.jpeg", alt: "A bowl of jambalaya", title: "Jambalaya" },
+      { file: "67055896212__74CDD32A-300B-498A-AA45-529F1177C448.jpeg", alt: "A plate of chicken tikka", title: "Chicken tikka" },
+      { file: "IMG_0350.jpeg", alt: "Sichuan fish poached in chili oil", title: "水煮鱼 (water-boiled fish)" },
+      { file: "IMG_0927.jpeg", alt: "A bowl of wonton soup", title: "Wonton soup" },
+      { file: "IMG_4870.jpeg", alt: "Moqueca, a Brazilian seafood stew", title: "Moqueca (Brazilian seafood stew)" },
+      { file: "IMG_6100.jpeg", alt: "Braised pork over rice", title: "卤肉饭 (braised pork rice)" },
+      { file: "IMG_6196.jpeg", alt: "A bowl of soy sauce ramen", title: "醤油ラーメン (soy sauce ramen)" },
+    ],
+  },
 ];
 
 /** URL fragment for a post on /photos, e.g. "japan-2023"; the About page links to trips by it. */
