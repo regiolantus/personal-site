@@ -15,6 +15,7 @@ import Sketch from "./Sketch.astro";
     <button type="button" class="protein-toggle ink-button sketch-lite" hidden>
       <i class="fa-solid fa-pause" aria-hidden="true"></i>
       <span class="protein-toggle-label">Pause</span>
+      <span class="visually-hidden">the protein</span>
     </button>
   </div>
   <figcaption>
@@ -47,8 +48,22 @@ import Sketch from "./Sketch.astro";
     margin: 1.5rem 0;
     /* a drawn sheet (src/styles/sketch.css); the model turns on the paper */
     padding: 0.75rem;
-    /* the lede links here; leave room for the phone top bar */
+    /* the lede links here; leave some room above it */
     scroll-margin-top: 5rem;
+  }
+
+  /* the phone nav is pinned to the top and wraps to two rows (110px) */
+  @media (max-width: 700px) {
+    .protein {
+      scroll-margin-top: 8rem;
+    }
+  }
+
+  /* narrower still, it wraps to three (160px) */
+  @media (max-width: 374px) {
+    .protein {
+      scroll-margin-top: 11rem;
+    }
   }
 
   .protein-frame {

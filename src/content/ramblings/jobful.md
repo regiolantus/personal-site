@@ -1,7 +1,7 @@
 ---
 title: "Life update: Employed soon"
 date: 2026-12-20
-summary: "200 applications later: A remote job in biotech, starting in January of 2027"
+summary: "After 200 applications I'm starting remote work in January of 2027"
 tags: [life, work]
 draft: false
 ---
