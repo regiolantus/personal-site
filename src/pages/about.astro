@@ -10,30 +10,35 @@ const languages = [
   ["Spanish", "just beginning"],
 ];
 
+// flags are images in public/assets/flags (flag-icons, MIT): windows has no
+// flag emoji and shows letters instead. each list is [flag file, name].
 const visited = [
-  ["🇬🇷", "Greece"],
-  ["🇮🇹", "Italy"],
-  ["🇨🇭", "Switzerland"],
-  ["🇩🇪", "Germany"],
-  ["🇳🇱", "Netherlands"],
-  ["🇬🇧", "UK"],
-  ["🇨🇦", "Canada"],
-  ["🇲🇽", "Mexico"],
-  ["🇨🇳", "China"],
-  ["🇯🇵", "Japan"],
-  ["🇸🇬", "Singapore"],
-  ["🇰🇷", "South Korea"],
+  ["gr.svg", "Greece"],
+  ["it.svg", "Italy"],
+  ["ch.svg", "Switzerland"],
+  ["de.svg", "Germany"],
+  ["nl.svg", "Netherlands"],
+  ["gb.svg", "UK"],
+  ["ca.svg", "Canada"],
+  ["mx.webp", "Mexico"],
+  ["cn.svg", "China"],
+  ["jp.svg", "Japan"],
+  ["sg.svg", "Singapore"],
+  ["kr.svg", "South Korea"],
 ];
 
 const nextUp = [
-  ["🇹🇷", "Turkey"],
-  ["🇹🇼", "Taiwan"],
-  ["🇫🇷", "France"],
-  ["🇸🇪", "Sweden"],
-  ["🇧🇷", "Brazil"],
-  ["🇮🇸", "Iceland"],
-  ["🇳🇿", "New Zealand"],
+  ["tr.svg", "Turkey"],
+  ["tw.svg", "Taiwan"],
+  ["fr.svg", "France"],
+  ["se.svg", "Sweden"],
+  ["br.svg", "Brazil"],
+  ["is.svg", "Iceland"],
+  ["nz.svg", "New Zealand"],
 ];
+
+/** fingerprint of public/regiolantus.pub: `ssh-keygen -lf public/regiolantus.pub` */
+const SIGNING_KEY_FINGERPRINT = "SHA256:gqwePEAgkwW5FxDwAcg+6u/7GRbk2CAVRq0VbCBXodY";
 
 /** /photos link for a country with a trip there ("Japan" -> "Japan 2023"), if any. */
 const photosFor = (country: string) => {
@@ -43,14 +48,15 @@ const photosFor = (country: string) => {
 ---
 <Default title="About">
 <h1 class="page-title">Hi, I'm Regiolantus</h1>
-<p class="lede">People sometimes call me Regi, which looks a lot like REG1, a protein you can spin <a href="#protein">further down this page</a>.</p>
+<p class="lede">People sometimes call me Regi, which looks a lot like REG1, a protein you can spin <a href="#protein">on this page</a>.</p>
 
 <div class="about">
-<p>I'm based in the US on the east coast and come from a life sciences and statistics background. I'm Chinese-American, and try my best to keep in touch with my roots. I also rely on caffeine a lot these days... 🫠</p>
+<p class="facts">he/him/his | INTJ | US East Coast | Bioinformatics / Software Engineering</p>
+<p>I come from a life sciences and statistics background. I'm Chinese-American, and try my best to keep in touch with my roots. I also rely on caffeine a lot these days... 🫠</p>
 <p>My hobbies include practicing on my electric guitar, cooking, shitposting, playing games, watching anime, and keeping pets. I'm looking to adopt my own little Usagis soon! If for some reason you're interested in me rambling about my interests you can probably find me talking about them in the <a href="/ramblings">ramblings page.</a></p>
 
 <h2>Background</h2>
-<p>As an undergrad I studied biochemistry and statistics, which must have naturally lended itself to my interest in bioinformatics. As for the specific niche of bioinformatics I'm interested in, it's probably structural bioinformatics. It's pretty cool to be able to visualize something as small as a protein, <a href="#protein">right here in the browser.</a> But I also just think it's very interesting to be able to understand, structurally, why certain drugs work the way they work.</p>
+<p>As an undergrad I studied biochemistry and statistics, which must have naturally lent itself to my interest in bioinformatics. As for the specific niche of bioinformatics I'm interested in, it's probably structural bioinformatics. It's pretty cool to be able to visualize something as small as a protein, <a href="#protein">right here in the browser.</a> But I also just think it's very interesting to be able to understand, structurally, why certain drugs work the way they work.</p>
 <ProteinViewer />
 
 <h2>Languages</h2>
@@ -68,7 +74,7 @@ const photosFor = (country: string) => {
     const photos = photosFor(name);
     return (
       <li>
-        <span aria-hidden="true">{flag}</span>{" "}
+        <img src={`/assets/flags/${flag}`} alt="" width="20" height="15" loading="lazy" />{" "}
         {photos ? (
           <a href={photos}>
             {name}<span class="visually-hidden"> photos</span>
@@ -81,11 +87,17 @@ const photosFor = (country: string) => {
 </ul>
 <p>Next on the list, to name a few:</p>
 <ul class="countries">
-  {nextUp.map(([flag, name]) => <li><span aria-hidden="true">{flag}</span> {name}</li>)}
+  {nextUp.map(([flag, name]) => <li><img src={`/assets/flags/${flag}`} alt="" width="20" height="15" loading="lazy" /> {name}</li>)}
 </ul>
 
 <h2>Why did I make this site?</h2>
-<p>The main reason I made this was to sharpen my front-end development skills coming from a primarily back-end profile. But this site also serves as a place for me to <a href="/ramblings">talk about things I care about</a> or share <a href="/photos">photos of cool stuff</a>. Please enjoy your stay!</p>
+<p>The main reason I made this was to sharpen my front-end development skills coming from a primarily back-end profile. But this site also serves as a place for me to <a href="/ramblings">talk about things I care about</a> or share <a href="/photos">photos of cool stuff</a>. You can also <a href="/messages">say hi</a>! Please enjoy your stay!</p>
+
+<section class="signing-key">
+<h2>Signing key</h2>
+<p><code class="fingerprint">{SIGNING_KEY_FINGERPRINT}</code></p>
+<p><a href="/regiolantus.pub" download>Download full public key</a></p>
+</section>
 </div>
 </Default>
 
@@ -132,6 +144,49 @@ const photosFor = (country: string) => {
     max-width: 70ch;
     text-wrap: pretty;
     text-shadow: var(--text-shadow-soft);
+  }
+
+  /* the quick facts: a step under body text, so they stay on one line
+     beside the protein */
+  .about > .facts {
+    font-size: 1rem;
+  }
+
+  /* a line that introduces a list sits close to it, not midway between the
+     list and whatever came before */
+  .about > p:has(+ ul) {
+    margin-bottom: 0;
+  }
+
+  .about > p + ul {
+    margin-top: 0.4rem;
+  }
+
+  /* a footnote after the goodbye: smaller than the page's sections */
+  .signing-key {
+    margin-top: 2rem;
+    font-size: 1rem;
+    text-shadow: var(--text-shadow-soft);
+  }
+
+  .signing-key h2 {
+    margin: 0 0 0.4rem;
+    font-size: 1.3rem;
+  }
+
+  .signing-key p {
+    margin: 0 0 0.4rem;
+  }
+
+  /* one long unbroken string: let it wrap on phones */
+  .fingerprint {
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+  }
+
+  .countries img {
+    border-radius: 2px;
+    vertical-align: -0.1em;
   }
 
   /* camera marks the countries that have a photo trip */
