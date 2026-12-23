@@ -53,3 +53,9 @@ jobs:
           DISCORD_MESSAGES_WEBHOOK_URL: ${{ secrets.DISCORD_MESSAGES_WEBHOOK_URL }}
           ANKI_TOKEN: ${{ secrets.ANKI_TOKEN }}
           OWNER_PASSWORD: ${{ secrets.OWNER_PASSWORD }}
+
+      # after the deploy, so the link in the message works. no webhook: does nothing.
+      - name: Announce new ramblings in Discord
+        run: node scripts/announce-ramblings.ts
+        env:
+          DISCORD_RAMBLINGS_WEBHOOK_URL: ${{ secrets.DISCORD_RAMBLINGS_WEBHOOK_URL }}
