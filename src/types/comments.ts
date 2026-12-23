@@ -7,6 +7,8 @@ export interface SiteComment {
   created_at: string;
   /** posted by the site owner while signed in (src/server/owner.ts). */
   owner: boolean;
+  /** written in the rambling's discord thread. */
+  discord?: true;
 }
 
 export interface CommentsListResponse {

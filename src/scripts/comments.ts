@@ -92,6 +92,7 @@ declare global {
     time.dateTime = c.created_at;
     time.textContent = new Date(c.created_at).toLocaleString();
     meta.append(" · ", time);
+    if (c.discord) meta.append(" · via Discord");
 
     const body = document.createElement("p");
     body.className = "comment-body";

@@ -29,6 +29,12 @@ export default defineConfig({
       // discord webhook for private messages, so they land in their own channel.
       // unset: they go to DISCORD_WEBHOOK_URL with the comments.
       DISCORD_MESSAGES_WEBHOOK_URL: bindings.secret(),
+      // discord webhook in the channel ramblings are announced in: copies site comments into
+      // their threads (src/server/discord-sync.ts). unset: they stay on the site.
+      DISCORD_RAMBLINGS_WEBHOOK_URL: bindings.secret(),
+      // bearer token the discord bot (https://github.com/regiolantus/regiolantern) sends to
+      // POST /api/discord/comments. unset: the route refuses everything.
+      DISCORD_SYNC_TOKEN: bindings.secret(),
       // bearer token the anki add-on (https://github.com/regiolantus/anki-site-stats) sends to POST /api/anki.
       // unset: the route refuses every push.
       ANKI_TOKEN: bindings.secret(),

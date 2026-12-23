@@ -112,6 +112,7 @@ const when = (iso: string) =>
             <div class="inbox-meta">
               <strong>{c.name}</strong>
               <span> on <a href={c.page + "#comments"}>{c.page}</a></span>
+              {c.source === "discord" && <span> · via Discord</span>}
               <span> · <time datetime={c.created_at}>{when(c.created_at)}</time></span>
               <span class="inbox-flag">automod: {c.flag_reason}</span>
             </div>
@@ -140,6 +141,7 @@ const when = (iso: string) =>
               <strong>{c.name}</strong>
               {c.is_owner === 1 && <span class="comment-badge">owner</span>}
               <span> on <a href={c.page + "#comments"}>{c.page}</a></span>
+              {c.source === "discord" && <span> · via Discord</span>}
               <span> · <time datetime={c.created_at}>{when(c.created_at)}</time></span>
             </div>
             <p class="inbox-body">{c.body}</p>

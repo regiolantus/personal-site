@@ -7,8 +7,9 @@
 // marked as theirs.
 // rendered on demand; DB, AI and secrets come from cloudflare.config.ts.
 import type { APIRoute } from "astro";
-import { env } from "cloudflare:workers";
+import { env, waitUntil } from "cloudflare:workers";
 import { notifyNewComment } from "../../server/discord";
+import { flushToDiscord, isRamblingPage } from "../../server/discord-sync";
 import { logError } from "../../server/log";
 import { moderate } from "../../server/moderation";
 import { isOwner, isReservedName } from "../../server/owner";
@@ -31,6 +32,7 @@ interface CommentRow {
   body: string;
   created_at: string;
   is_owner: number;
+  source: string;
 }
 
 export const GET: APIRoute = async ({ url, request }) => {
@@ -40,18 +42,25 @@ export const GET: APIRoute = async ({ url, request }) => {
 
     const [{ results }, viewerIsOwner] = await Promise.all([
       env.DB.prepare(
-        `SELECT id, name, body, created_at, is_owner
-           FROM comments
-          WHERE page = ? AND approved = 1
-          ORDER BY created_at ASC
-          LIMIT 200`
+        // the latest 200, oldest first
+        `SELECT * FROM (
+           SELECT id, name, body, created_at, is_owner, source
+             FROM comments
+            WHERE page = ? AND approved = 1
+            ORDER BY created_at DESC, id DESC
+            LIMIT 200)
+          ORDER BY created_at ASC, id ASC`
       )
         .bind(page)
         .all<CommentRow>(),
       isOwner(request),
     ]);
 
-    const comments: SiteComment[] = results.map(({ is_owner, ...c }) => ({ ...c, owner: is_owner === 1 }));
+    const comments: SiteComment[] = results.map(({ is_owner, source, ...c }) => ({
+      ...c,
+      owner: is_owner === 1,
+      ...(source === "discord" && { discord: true as const }),
+    }));
     return json({ comments, viewerIsOwner });
   } catch (err) {
     logError("comments", err);
@@ -98,12 +107,15 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     const heldReason = verdict.safe ? null : verdict.reason;
 
     const createdAt = new Date().toISOString();
+    // a held one waits for the owner's approval first (src/server/inbox.ts)
+    const forDiscord = isRamblingPage(page) && !heldReason;
     const { meta } = await env.DB.prepare(
-      `INSERT INTO comments (page, name, body, created_at, approved, is_owner, flag_reason)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO comments (page, name, body, created_at, approved, is_owner, flag_reason, discord_due)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
     )
-      .bind(page, name, body, createdAt, heldReason ? 0 : 1, owner ? 1 : 0, heldReason)
+      .bind(page, name, body, createdAt, heldReason ? 0 : 1, owner ? 1 : 0, heldReason, forDiscord ? 0 : null)
       .run();
+    if (forDiscord) waitUntil(flushToDiscord());
 
     const comment: SiteComment = {
       id: meta.last_row_id,

@@ -60,6 +60,11 @@ describe("Comments", () => {
     expect(html).toContain(`data-page="${page}"`);
   });
 
+  it("says comments go to discord only where they do", async () => {
+    expect(await render(Comments, "/about")).not.toContain("Discord server");
+    expect(await render(Comments, "/ramblings/jobful", { discordThread: true })).toContain("Discord server");
+  });
+
   it("loads the turnstile widget script", async () => {
     expect(await render(Comments)).toContain("https://challenges.cloudflare.com/turnstile/v0/api.js");
   });

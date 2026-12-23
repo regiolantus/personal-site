@@ -64,14 +64,15 @@ describe("GET /api/comments", () => {
     expect(await res.json()).toEqual({ comments: [], viewerIsOwner: false });
   });
 
-  it("caps the list at 200 comments", async () => {
+  it("caps the list at the latest 200 comments, oldest first", async () => {
     const stmt = db.sqlite.prepare(
       `INSERT INTO comments (page, name, body, created_at) VALUES ('/busy', 'n', ?, ?)`
     );
     for (let i = 0; i < 205; i++) stmt.run(`c${i}`, new Date(Date.UTC(2026, 0, 1, 0, 0, i)).toISOString());
     const { comments } = (await (await call(GET, "/api/comments?page=/busy")).json()) as { comments: SiteComment[] };
     expect(comments).toHaveLength(200);
-    expect(comments[0].body).toBe("c0");
+    expect(comments[0].body).toBe("c5");
+    expect(comments[199].body).toBe("c204");
   });
 
   it.each([
