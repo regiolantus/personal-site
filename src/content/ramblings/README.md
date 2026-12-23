@@ -33,5 +33,6 @@ The post itself, in Markdown. A blank line starts a new paragraph.
 - `draft: true` shows the post in `npm run dev` only. It's left out of the built site, so you can push a draft without it going live.
 - Images go in `src/content/ramblings/images/` and are linked with a relative path, as above. They're resized and compressed at build time.
 - Each post gets its own comment section.
+- A new post is announced in Discord once, after it deploys (`scripts/announce-ramblings.ts`). A draft is announced when you publish it. Renaming a post's file changes its URL, so it's announced again.
 
 This README is not a post: the loader in `src/content.config.ts` skips it.

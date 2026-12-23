@@ -1,13 +1,14 @@
 ---
 import Default from "../../layouts/Default.astro";
-import { getRamblings, formatDate, isoDate } from "../../data/ramblings";
+import { getRamblings, formatDate, isoDate, ramblingsDescription } from "../../data/ramblings";
 import "../../styles/ramblings.css";
 
 const posts = await getRamblings();
 ---
-<Default title="Ramblings" description="Regi's writing about interests, hobbies and whatever else comes up.">
+<Default title="Ramblings" description={ramblingsDescription}>
 <h1 class="page-title">Ramblings</h1>
 <p class="lede">Things I've been thinking about, hobbies, and whatever else comes up.</p>
+<p class="rambling-subscribe"><a href="/rss.xml">Subscribe via RSS</a></p>
 
 {posts.length === 0 ? (
   <p>Nothing here yet. Check back soon!</p>

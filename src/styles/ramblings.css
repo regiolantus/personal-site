@@ -4,6 +4,10 @@
 
 /* --- the list ---------------------------------------------------------------- */
 
+.main .rambling-subscribe {
+  margin: 0 0 1.25rem;
+}
+
 .rambling-list {
   list-style: none;
   padding: 0;

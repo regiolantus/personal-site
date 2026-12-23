@@ -21,12 +21,14 @@
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
     "cf": "^1.1.0",
+    "fast-xml-parser": "^5.12.1",
     "happy-dom": "^21.0.4",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",
+    "@astrojs/rss": "^4.0.20",
     "3dmol": "^3.0.0",
     "astro": "^7.5.1",
     "leaflet": "^1.9.4"

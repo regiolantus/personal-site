@@ -2,6 +2,9 @@ import { getCollection, type CollectionEntry } from "astro:content";
 
 export type Rambling = CollectionEntry<"ramblings">;
 
+/** the blurb for the list page's link preview and the rss feed. */
+export const ramblingsDescription = "Regi's writing about interests, hobbies and whatever else comes up.";
+
 /** published posts, newest first. drafts show only under `npm run dev`. */
 export async function getRamblings(): Promise<Rambling[]> {
   const posts = await getCollection("ramblings", (p) => import.meta.env.DEV || !p.data.draft);
