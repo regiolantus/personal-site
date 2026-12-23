@@ -15,6 +15,7 @@ and optionally send discord notifications via webhook
 | `src/pages/api/messages.ts` | private messages api (POST only, turnstile check; never shown on the site) |
 | `src/pages/messages.astro` | the messages page: public comments, or a private message to the owner. `/random-stuff` 301s here (`public/_redirects`) |
 | `src/pages/inbox.astro` | the owner's inbox (`OWNER_PASSWORD`): private messages, comments automod held, and hiding live comments |
+| `src/pages/api/discord/comments.ts` | keeps ramblings' comments and their discord threads in sync (POST from the [discord bot](https://github.com/regiolantus/regiolantern), `DISCORD_SYNC_TOKEN`); the work is in `src/server/discord-sync.ts` |
 | `src/pages/api/anki.ts` | anki review heatmap (GET), pushes from the [anki add-on](https://github.com/regiolantus/anki-site-stats) (POST, `ANKI_TOKEN`) |
 | `src/scripts/anilist-year.ts` | anilist heatmap and latest update card, loaded in the browser from the public graphql api (no key); anilist blocks requests from cloudflare workers |
 | `src/server/` | worker-only code (discord notifications, automod in `moderation.ts`, owner sign-in in `owner.ts`) |
@@ -48,6 +49,9 @@ automod has no local simulation: `npm run dev` calls the real model on your clou
   and show an "owner" badge. visitors can't comment as `Regi` or `regiolantus` (`reservedNames` in `src/site.ts`).
 - **private messages**: the messages page has a public / private switch. private ones go to the
   `messages` table and the inbox, never the page.
+- **discord threads**: comments on a rambling are copied into its discord thread, and messages there show up as
+  comments, marked "via Discord". deleting or hiding on one side does the same on the other. comments from before
+  this existed aren't copied.
 - **automod**: visitor comments go through llama guard 3 (`src/server/moderation.ts`). hate, violence,
   sexual content, self-harm and the like are held (`approved = 0`, `flag_reason` set) for you to
   approve or delete in the inbox. if the check fails, the comment is held too. private messages
@@ -83,6 +87,6 @@ ci runs `npm test` on every push (`.github/workflows/test.yml`), the live tests 
 2. `npx cf d1 create --name regiolantus-comments`, then put the printed id in `cloudflare.config.ts` (`DB` binding).
 3. create a turnstile widget for your workers.dev or custom domain. site key goes in `TURNSTILE_SITE_KEY` in `src/site.ts`; secret key goes in the `TURNSTILE_SECRET` github secret.
 4. create a cloudflare api token with workers scripts and D1 edit permissions.
-5. add github actions secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `TURNSTILE_SECRET`, `OWNER_PASSWORD` (the password for `/inbox`; changing it signs you out), and optionally `DISCORD_WEBHOOK_URL`, `DISCORD_MESSAGES_WEBHOOK_URL` (a second webhook so private messages go to their own channel), `DISCORD_RAMBLINGS_WEBHOOK_URL` (a webhook in a public channel, for announcing new ramblings) and `ANKI_TOKEN` (the token the [anki add-on](https://github.com/regiolantus/anki-site-stats) sends).
+5. add github actions secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `TURNSTILE_SECRET`, `OWNER_PASSWORD` (the password for `/inbox`; changing it signs you out), and optionally `DISCORD_WEBHOOK_URL`, `DISCORD_MESSAGES_WEBHOOK_URL` (a second webhook so private messages go to their own channel), `DISCORD_RAMBLINGS_WEBHOOK_URL` (a webhook in a public channel, for announcing new ramblings and copying their comments into the threads), `DISCORD_SYNC_TOKEN` (a long random string, the same as in the [discord bot](https://github.com/regiolantus/regiolantern)'s `.env`) and `ANKI_TOKEN` (the token the [anki add-on](https://github.com/regiolantus/anki-site-stats) sends).
 6. push to `main`. `.github/workflows/deploy.yml` builds, type-checks, migrates D1 and deploys. it also redeploys after each weekly last.fm chart update.
 

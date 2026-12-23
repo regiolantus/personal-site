@@ -51,6 +51,8 @@ jobs:
           TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           DISCORD_MESSAGES_WEBHOOK_URL: ${{ secrets.DISCORD_MESSAGES_WEBHOOK_URL }}
+          DISCORD_RAMBLINGS_WEBHOOK_URL: ${{ secrets.DISCORD_RAMBLINGS_WEBHOOK_URL }}
+          DISCORD_SYNC_TOKEN: ${{ secrets.DISCORD_SYNC_TOKEN }}
           ANKI_TOKEN: ${{ secrets.ANKI_TOKEN }}
           OWNER_PASSWORD: ${{ secrets.OWNER_PASSWORD }}
 

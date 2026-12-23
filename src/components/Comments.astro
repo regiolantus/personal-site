@@ -7,9 +7,11 @@ import Sketch from "./Sketch.astro";
 interface Props {
   /** adds a public / private choice: private ones go to the owner's inbox, never the page. */
   privateMessages?: boolean;
+  /** says that comments are shared with the page's discord thread (src/server/discord-sync.ts). */
+  discordThread?: boolean;
 }
 
-const { privateMessages = false } = Astro.props;
+const { privateMessages = false, discordThread = false } = Astro.props;
 
 // comments keyed by page path, no trailing slash or .html.
 const page = Astro.url.pathname.replace(/\.html$/, "").replace(/\/$/, "") || "/";
@@ -44,6 +46,9 @@ const page = Astro.url.pathname.replace(/\.html$/, "").replace(/\/$/, "") || "/"
       <span class="comments-body-label">Comment</span>
       <textarea class="ink-field" name="body" rows="4" maxlength={MAX_BODY} required></textarea>
     </label>
+    {discordThread && (
+      <p class="comments-discord-note">Your name and comment will also appear in this post's thread on {ownerName}'s Discord server, and messages there appear here.</p>
+    )}
     <div class="cf-turnstile" data-sitekey={turnstileSiteKey} data-theme="light"></div>
     <button class="ink-button sketch-lite" type="submit">Post comment</button>
     <p class="comments-status" role="status"></p>

@@ -6,6 +6,8 @@ export const ownerName = "Regi";
  * everything but letters and digits removed ("Regi!", "r e g i" both match).
  */
 export const reservedNames = ["regi", "regiolantus"];
+/** the owner's discord user id: their messages in rambling threads show as the owner's. */
+export const ownerDiscordId = "210357721097175041";
 /** where the site is served in production. */
 export const siteUrl = "https://site.regiolantus.workers.dev";
 

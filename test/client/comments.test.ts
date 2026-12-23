@@ -264,6 +264,13 @@ describe("the owner", () => {
     expect(listed()[2]).toMatchObject({ name: "Regi", body: "Thanks!" });
   });
 
+  it("says which comments came from discord", async () => {
+    net.on((u) => u.pathname === "/api/comments", { comments: [existing[0], { ...existing[1], discord: true }], viewerIsOwner: false });
+    await runScript(load);
+    const metas = [...document.querySelectorAll(".comment-meta")].map((m) => m.textContent!.includes("via Discord"));
+    expect(metas).toEqual([false, true]);
+  });
+
   it("shows visitors the captcha and no owner note", async () => {
     net.on((u) => u.pathname === "/api/comments", { comments: [], viewerIsOwner: false });
     await runScript(load);

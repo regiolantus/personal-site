@@ -15,9 +15,11 @@ interface Props {
   description?: string;
   /** show comments section under page content. */
   comments?: boolean;
+  /** the comments are shared with a discord thread, and the form says so. */
+  discordThread?: boolean;
 }
 
-const { title, socialTitle, description = siteDescription, comments = false } = Astro.props;
+const { title, socialTitle, description = siteDescription, comments = false, discordThread = false } = Astro.props;
 
 // link previews need absolute urls; Astro.site comes from `site` in astro.config.ts.
 // prerendering sees /about.html and /index.html (build.format "file"), but
@@ -69,7 +71,7 @@ const previewTitle = socialTitle ?? (title ? `${title} | ${siteTitle}` : siteTit
     <Sidebar />
     <main class="main" id="content" tabindex="-1">
       <slot />
-      {comments && <Comments />}
+      {comments && <Comments discordThread={discordThread} />}
       <Socials />
     </main>
   </div>

@@ -8,6 +8,8 @@ export interface TestEnv {
   TURNSTILE_SECRET?: string;
   DISCORD_WEBHOOK_URL?: string;
   DISCORD_MESSAGES_WEBHOOK_URL?: string;
+  DISCORD_RAMBLINGS_WEBHOOK_URL?: string;
+  DISCORD_SYNC_TOKEN?: string;
   ANKI_TOKEN?: string;
   OWNER_PASSWORD?: string;
   /** workers ai; tests that post comments give a fake (test/helpers/ai.ts). */

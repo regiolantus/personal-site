@@ -7,6 +7,7 @@ import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";
 import { MAX_PUSH_DAYS, type AnkiDay, type AnkiPush } from "../../types/anki";
 import type { HeatmapDay, HeatmapResponse } from "../../types/heatmap";
+import { bearerMatches } from "../../server/bearer";
 import { logError } from "../../server/log";
 
 export const prerender = false;
@@ -43,7 +44,7 @@ export const GET: APIRoute = async () => {
 
 export const POST: APIRoute = async ({ request }) => {
   try {
-    if (!(await authorized(request.headers.get("Authorization")))) {
+    if (!(await bearerMatches(request.headers.get("Authorization"), env.ANKI_TOKEN))) {
       return json({ error: "Unauthorized" }, 401, { "WWW-Authenticate": "Bearer" });
     }
     if (Number(request.headers.get("Content-Length") ?? 0) > MAX_BODY_BYTES) {
@@ -82,21 +83,6 @@ export const POST: APIRoute = async ({ request }) => {
 
 export const ALL: APIRoute = () =>
   json({ error: "Method not allowed" }, 405, { Allow: "GET, POST" });
-
-/** compares hashes of both, every byte, so timing says nothing about how much of the token matched. */
-async function authorized(header: string | null): Promise<boolean> {
-  const expected = env.ANKI_TOKEN;
-  const given = header?.match(/^Bearer\s+(\S+)$/)?.[1];
-  if (!expected || !given) return false;
-  const [a, b] = await Promise.all([sha256(given), sha256(expected)]);
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
-  return diff === 0;
-}
-
-async function sha256(text: string): Promise<Uint8Array> {
-  return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
-}
 
 /** the push, or why it was refused. */
 function parsePush(data: unknown): AnkiPush | string {

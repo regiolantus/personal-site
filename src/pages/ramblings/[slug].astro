@@ -18,7 +18,7 @@ interface Props {
 const { post } = Astro.props;
 const { Content } = await render(post);
 ---
-<Default title={post.data.title} description={post.data.summary} comments>
+<Default title={post.data.title} description={post.data.summary} comments discordThread>
 <p class="rambling-back"><a href="/ramblings">← All ramblings</a></p>
 
 <article class="rambling sketch">
