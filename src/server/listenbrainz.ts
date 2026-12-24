@@ -21,6 +21,11 @@ declare const __LB_MIN_GAP_MS__: number;
 const pacer = createPacer(__LB_MIN_GAP_MS__);
 /** longest a call waits for its slot before giving up; keeps a visitor's request from hanging. */
 const MAX_WAIT_MS = 5_000;
+/**
+ * longest one call may take. workers stop background work 30s after the response,
+ * so the two calls of fetchLatestListen must fit in that together.
+ */
+const TIMEOUT_MS = 12_000;
 
 /** why a listenbrainz call failed, for callers that tell people. */
 export type ListenBrainzFailure = "not-found" | "no-stats" | "rate-limited" | "blocked" | "failed";
@@ -68,6 +73,8 @@ interface LbListen {
     mbid_mapping?: {
       recording_mbid?: string;
       caa_release_mbid?: string;
+      /** the release's front cover, as the cover art archive numbers it. */
+      caa_id?: unknown;
       url_rels?: { type: string; url: string }[];
       artists?: { artist_credit_name?: unknown }[];
     };
@@ -82,7 +89,8 @@ interface LbPayload {
 
 /**
  * the song playing now, else the last one listened to; null with no listens.
- * throws only when neither endpoint answers.
+ * throws when the last listen is needed and does not load, so a failure is
+ * never taken for an account with no listens.
  */
 export async function fetchLatestListen(): Promise<Listen | null> {
   // one after the other, as the rate limit asks; the last listen only when nothing plays.
@@ -97,9 +105,8 @@ export async function fetchLatestListen(): Promise<Listen | null> {
     const [last] = await getListens("/listens?count=1");
     return last ? toListen(last) : null;
   } catch (err) {
-    if (playingError) throw new Error(`listenbrainz unreachable: ${reason(playingError)}; ${reason(err)}`);
-    // nothing playing, and the last listen didn't load: as good as no listens.
-    return null;
+    const reasons = playingError ? `${reason(playingError)}; ${reason(err)}` : reason(err);
+    throw new Error(`listenbrainz unreachable: ${reasons}`);
   }
 }
 
@@ -201,7 +208,10 @@ async function call(url: string): Promise<Response> {
     if (err instanceof PacerBusy) throw new ListenBrainzError("rate-limited", `listenbrainz: ${err.message}`);
     throw err;
   }
-  const res = await fetch(url, { headers: { "User-Agent": userAgent, Accept: "application/json" } });
+  const res = await fetch(url, {
+    headers: { "User-Agent": userAgent, Accept: "application/json" },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
 
   // a spent window: hold every call until listenbrainz says it resets.
   const resetIn = Number(res.headers.get("X-RateLimit-Reset-In"));
@@ -244,7 +254,6 @@ function toListen(l: LbListen): Listen {
   const meta = l.track_metadata;
   const mapping = meta.mbid_mapping;
   const recording = mapping?.recording_mbid;
-  const release = mapping?.caa_release_mbid;
 
   const origin = meta.additional_info?.origin_url;
   const url =
@@ -262,10 +271,22 @@ function toListen(l: LbListen): Listen {
     url,
     nowPlaying,
     playedAt: !nowPlaying && l.listened_at ? new Date(l.listened_at * 1000).toISOString() : null,
-    coverArt:
-      release && UUID.test(release) ? `https://coverartarchive.org/release/${release}/front-250` : null,
+    coverArt: coverOf(mapping?.caa_release_mbid, mapping?.caa_id),
     deezerId,
   };
+}
+
+/**
+ * the release's 250px front cover. with the image's id, the archive.org file
+ * that coverartarchive.org would redirect to: that host is musicbrainz's own,
+ * and as slow as listenbrainz when their servers struggle.
+ */
+function coverOf(release: string | undefined, imageId: unknown): string | null {
+  if (!release || !UUID.test(release)) return null;
+  if (typeof imageId === "number" && Number.isSafeInteger(imageId) && imageId > 0) {
+    return `https://archive.org/download/mbid-${release}/mbid-${release}-${imageId}_thumb250.jpg`;
+  }
+  return `https://coverartarchive.org/release/${release}/front-250`;
 }
 
 function reason(err: unknown): string {
