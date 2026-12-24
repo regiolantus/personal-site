@@ -1,8 +1,9 @@
 // /api/now-playing (listenbrainz + deezer) and /api/preview (deezer clip redirect).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NowPlayingResponse } from "../../src/types/now-playing";
-import { call, quietErrors } from "../helpers/api";
+import { call, freshEnv, quietErrors } from "../helpers/api";
 import { pendingWaitUntil, settleWaitUntil } from "../helpers/cloudflare-workers";
+import type { TestD1Database } from "../helpers/d1";
 import { cancellable, json, mockFetch, type FetchMock } from "../helpers/fetch";
 
 const LB = "https://api.listenbrainz.org/1/user/regiolantus";
@@ -14,10 +15,12 @@ const TRACK = "https://api.deezer.com/track/";
 const REL = "a1b2c3d4-e5f6-4789-8abc-def012345678";
 
 let net: FetchMock;
+let db: TestD1Database;
 
 beforeEach(() => {
   vi.resetModules();
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-06-15T12:00:00Z") });
+  db = freshEnv();
   net = mockFetch();
 });
 afterEach(() => vi.useRealTimers());
@@ -137,6 +140,8 @@ describe("GET /api/now-playing", () => {
 
     vi.setSystemTime(Date.now() + 31_000);
     net.on(SEARCH, { data: [deezerTrack(3)] });
+    await call(GET, "/api/now-playing");
+    await settleWaitUntil();
     const second = (await (await call(GET, "/api/now-playing")).json()) as NowPlayingResponse;
     expect(second.track?.preview).toEqual({ deezerId: 3 });
   });
@@ -152,7 +157,85 @@ describe("GET /api/now-playing", () => {
     expect(net.calls(LISTENS)).toHaveLength(1);
     vi.setSystemTime(Date.now() + 2_000);
     await call(GET, "/api/now-playing");
+    await settleWaitUntil();
     expect(net.calls(LISTENS)).toHaveLength(2);
+  });
+
+  it("answers with the saved song while listenbrainz hangs, then with the new one", async () => {
+    net.on(PLAYING, { payload: { listens: [] } });
+    net.on(LISTENS, lbListen({ track_name: "Old" }));
+    net.on(SEARCH, { data: [] });
+    await nowPlaying();
+    vi.setSystemTime(Date.now() + 31_000);
+
+    let answer!: (res: Response) => void;
+    net.on(LISTENS, () => new Promise<Response>((resolve) => (answer = resolve)));
+    const during = await nowPlaying();
+    expect(during.body.track?.name).toBe("Old");
+    // the browser must ask again rather than keep the old song.
+    expect(during.res.headers.get("Cache-Control")).toBe("no-store");
+
+    await vi.waitFor(() => expect(net.calls(LISTENS)).toHaveLength(2));
+    answer(json(lbListen({ track_name: "New" })));
+    await settleWaitUntil();
+    const after = await nowPlaying();
+    expect(after.body.track?.name).toBe("New");
+    expect(after.res.headers.get("Cache-Control")).toBe("public, max-age=30");
+  });
+
+  it("answers a new isolate from D1 without calling listenbrainz", async () => {
+    net.on(PLAYING, { payload: { listens: [] } });
+    net.on(LISTENS, lbListen());
+    net.on(SEARCH, { data: [] });
+    await nowPlaying();
+    vi.resetModules();
+    expect((await nowPlaying()).body.track?.name).toBe("Reckoner");
+    expect(net.calls(LISTENS)).toHaveLength(1);
+  });
+
+  it("starts one refresh per 30 seconds across isolates, even when it fails", async () => {
+    quietErrors();
+    net.on(PLAYING, { payload: { listens: [] } });
+    net.on(LISTENS, lbListen());
+    net.on(SEARCH, { data: [] });
+    await nowPlaying();
+
+    vi.setSystemTime(Date.now() + 60_000);
+    net.on(LISTENS, json({}, 503));
+    for (let i = 0; i < 3; i++) {
+      vi.resetModules();
+      expect((await nowPlaying()).body.track?.name).toBe("Reckoner");
+      await settleWaitUntil();
+    }
+    expect(net.calls(LISTENS)).toHaveLength(2);
+    vi.setSystemTime(Date.now() + 30_000);
+    await nowPlaying();
+    await settleWaitUntil();
+    expect(net.calls(LISTENS)).toHaveLength(3);
+  });
+
+  it("stops calling a saved song live once it has likely ended", async () => {
+    net.on(PLAYING, lbListen({}, { playing_now: true, listened_at: undefined }));
+    net.on(SEARCH, { data: [] });
+    const savedAt = Date.now();
+    await nowPlaying();
+    net.on(PLAYING, () => new Promise<Response>(() => {}));
+    vi.setSystemTime(savedAt + 9 * 60_000);
+    expect((await nowPlaying()).body.track).toMatchObject({ nowPlaying: true, playedAt: null });
+    vi.setSystemTime(savedAt + 11 * 60_000);
+    expect((await nowPlaying()).body.track).toMatchObject({ nowPlaying: false, playedAt: new Date(savedAt).toISOString() });
+  });
+
+  it("still answers when D1 is down", async () => {
+    const errors = quietErrors();
+    db.failOn(/latest_listen/);
+    net.on(PLAYING, { payload: { listens: [] } });
+    net.on(LISTENS, lbListen());
+    net.on(SEARCH, { data: [] });
+    const { res, body } = await nowPlaying();
+    expect(res.status).toBe(200);
+    expect(body.track?.name).toBe("Reckoner");
+    expect(errors).toHaveBeenCalledTimes(2);
   });
 
   it("remembers a song's deezer match across listenbrainz refreshes", async () => {
@@ -163,6 +246,8 @@ describe("GET /api/now-playing", () => {
     await call(GET, "/api/now-playing");
     vi.setSystemTime(Date.now() + 60_000);
     await call(GET, "/api/now-playing");
+    await settleWaitUntil();
+    expect(net.calls(LISTENS)).toHaveLength(2);
     expect(net.calls(SEARCH)).toHaveLength(1);
   });
 
@@ -174,6 +259,8 @@ describe("GET /api/now-playing", () => {
     await call(GET, "/api/now-playing");
     vi.setSystemTime(Date.now() + 60_000);
     await call(GET, "/api/now-playing");
+    await settleWaitUntil();
+    expect(net.calls(LISTENS)).toHaveLength(2);
     expect(net.calls(SEARCH)).toHaveLength(1);
   });
 
@@ -251,9 +338,13 @@ describe("GET /api/now-playing", () => {
     vi.setSystemTime(Date.now() + 60_000);
     net.on(PLAYING, json({}, 503));
     net.on(LISTENS, json({}, 503));
-    const res = await call(GET, "/api/now-playing");
-    expect(res.status).toBe(200);
-    expect(((await res.json()) as NowPlayingResponse).track?.name).toBe("Reckoner");
+    // before the failed refresh, and after it.
+    for (let i = 0; i < 2; i++) {
+      const res = await call(GET, "/api/now-playing");
+      await settleWaitUntil();
+      expect(res.status).toBe(200);
+      expect(((await res.json()) as NowPlayingResponse).track?.name).toBe("Reckoner");
+    }
   });
 
   it("answers other methods with 405", async () => {

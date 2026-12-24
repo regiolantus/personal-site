@@ -1,6 +1,9 @@
 // GET /api/now-playing  latest listenbrainz listen, with deezer art and preview id.
-// rendered on demand.
+// rendered on demand. answers with the song saved in D1, however old, and refreshes
+// it after the response, so no visitor waits on listenbrainz once one is saved.
 import type { APIRoute } from "astro";
+import { waitUntil } from "cloudflare:workers";
+import { claimRefresh, readLatest, saveLatest, type SavedListen } from "../../server/latest-listen";
 import { fetchLatestListen } from "../../server/listenbrainz";
 import { findTrack, getTrack, type DeezerMatch } from "../../server/deezer";
 import { logError } from "../../server/log";
@@ -9,17 +12,25 @@ import type { NowPlayingResponse } from "../../types/now-playing";
 
 export const prerender = false;
 
-/** how long one listenbrainz answer is reused, per worker isolate. */
+/** how long one listenbrainz answer is reused before a refresh. */
 const TTL_MS = 30_000;
 /** deezer matches remembered per isolate; which song matches rarely changes. */
 const MAX_MATCHES = 200;
 
-// in-memory: the cache api does nothing on workers.dev, and this needs no extra binding.
-// concurrent visitors share one upstream request.
+// for when D1 has no answer: the first load ever, or D1 failing. concurrent
+// visitors share one upstream request.
 const latest = sharedLoad(TTL_MS, load);
 const matches = new Map<string, DeezerMatch | null>();
 
 export const GET: APIRoute = async () => {
+  const saved = await readSaved();
+  if (saved) {
+    const fresh = Date.now() - saved.loadedAt < TTL_MS;
+    if (!fresh) waitUntil(refresh());
+    // a browser must not keep an old song: the refresh may land a moment later.
+    return json(saved.body, 200, fresh ? {} : { "Cache-Control": "no-store" });
+  }
+
   try {
     return json(await latest.get());
   } catch (err) {
@@ -34,7 +45,37 @@ export const GET: APIRoute = async () => {
 export const ALL: APIRoute = () =>
   json({ error: "Method not allowed" }, 405, { Allow: "GET" });
 
+/** the saved answer; null when there is none or D1 fails. */
+async function readSaved(): Promise<SavedListen | null> {
+  try {
+    return await readLatest();
+  } catch (err) {
+    logError("now-playing read", err);
+    return null;
+  }
+}
+
+/** loads a new answer, unless another request did or tried to within the ttl. never rejects. */
+async function refresh(): Promise<void> {
+  try {
+    if (await claimRefresh(TTL_MS)) await load();
+  } catch (err) {
+    logError("now-playing refresh", err);
+  }
+}
+
+/** asks listenbrainz and deezer, and saves the answer. */
 async function load(): Promise<NowPlayingResponse> {
+  const body = await fetchAnswer();
+  try {
+    await saveLatest(body);
+  } catch (err) {
+    logError("now-playing save", err);
+  }
+  return body;
+}
+
+async function fetchAnswer(): Promise<NowPlayingResponse> {
   const listen = await fetchLatestListen();
   if (!listen) return { track: null };
 

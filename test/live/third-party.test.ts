@@ -53,7 +53,15 @@ describe("listenbrainz", () => {
     expect(typeof listen.nowPlaying).toBe("boolean");
     if (!listen.nowPlaying) expect(Date.parse(listen.playedAt!)).not.toBeNaN();
     if (listen.url) expect(listen.url).toMatch(/^https?:\/\//);
-    if (listen.coverArt) expect(listen.coverArt).toMatch(/^https:\/\/coverartarchive\.org\/release\//);
+    if (listen.coverArt) expect(listen.coverArt).toMatch(/^https:\/\/(coverartarchive\.org\/release|archive\.org\/download)\//);
+  });
+
+  it("links a cover that loads", async () => {
+    const listen = await fetchLatestListen();
+    if (!listen?.coverArt) return; // not every listen is mapped to a release with art.
+    const cover = await fetch(listen.coverArt, { method: "HEAD" });
+    expect(cover.ok).toBe(true);
+    expect(cover.headers.get("Content-Type")).toMatch(/^image\//);
   });
 
   it("pages listens newest first, honouring max_ts and min_ts", async () => {

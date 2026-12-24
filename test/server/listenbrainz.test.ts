@@ -91,6 +91,25 @@ describe("fetchLatestListen", () => {
     );
   });
 
+  it("throws when nothing plays and the last listen fails, rather than reporting no listens", async () => {
+    net.on(PLAYING, payload([]));
+    net.on(LISTENS, json({}, 503));
+    await expect(lb.fetchLatestListen()).rejects.toThrow("listenbrainz unreachable: listenbrainz /listens?count=1 error 503");
+  });
+
+  it("gives up on a call that hangs, and tries the other endpoint", async () => {
+    const timer = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValueOnce(timer.signal);
+    net.on(PLAYING, (req) => new Promise((_, reject) => req.signal.addEventListener("abort", () => reject(req.signal.reason))));
+    net.on(LISTENS, payload([listen()]));
+    const got = lb.fetchLatestListen();
+    await vi.waitFor(() => expect(net.calls(PLAYING)).toHaveLength(1));
+    timer.abort(new DOMException("timed out", "TimeoutError"));
+    expect((await got)?.name).toBe("Reckoner");
+    // both calls fit in the 30s workers give background work.
+    expect(timeout.mock.calls).toEqual([[12_000], [12_000]]);
+  });
+
   it("says when listenbrainz rate limits, and makes no call until the window resets", async () => {
     net.on(PLAYING, json({}, 429, { "X-RateLimit-Reset-In": "7" }));
     net.on(LISTENS, payload([listen()]));
@@ -104,7 +123,7 @@ describe("fetchLatestListen", () => {
     net.on(PLAYING, json({ payload: { listens: [] } }, 200, { "X-RateLimit-Remaining": "0", "X-RateLimit-Reset-In": "9" }));
     net.on(LISTENS, payload([listen()]));
     // nothing playing, and the last listen must wait 9s: past the 5s a call may wait.
-    expect(await lb.fetchLatestListen()).toBeNull();
+    await expect(lb.fetchLatestListen()).rejects.toThrow("listenbrainz unreachable: listenbrainz: would wait 9s for a free slot");
     expect(net.calls(LISTENS)).toHaveLength(0);
   });
 
@@ -155,6 +174,20 @@ describe("fetchLatestListen", () => {
   it("builds cover art archive urls from the release mbid", async () => {
     net.on(PLAYING, payload([]));
     net.on(LISTENS, payload([listen({}, { mbid_mapping: { caa_release_mbid: REL } })]));
+    expect((await lb.fetchLatestListen())?.coverArt).toBe(`https://coverartarchive.org/release/${REL}/front-250`);
+  });
+
+  it("links the cover's archive.org file when listenbrainz names the image", async () => {
+    net.on(PLAYING, payload([]));
+    net.on(LISTENS, payload([listen({}, { mbid_mapping: { caa_release_mbid: REL, caa_id: 34865753702 } })]));
+    expect((await lb.fetchLatestListen())?.coverArt).toBe(
+      `https://archive.org/download/mbid-${REL}/mbid-${REL}-34865753702_thumb250.jpg`
+    );
+  });
+
+  it.each(["1/../../x", -1, 1.5, null])("ignores a malformed image id of %j", async (caa_id) => {
+    net.on(PLAYING, payload([]));
+    net.on(LISTENS, payload([listen({}, { mbid_mapping: { caa_release_mbid: REL, caa_id } })]));
     expect((await lb.fetchLatestListen())?.coverArt).toBe(`https://coverartarchive.org/release/${REL}/front-250`);
   });
 
