@@ -29,6 +29,7 @@
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",
     "@astrojs/rss": "^4.0.20",
+    "@fontsource/yomogi": "^5.3.2",
     "3dmol": "^3.0.0",
     "astro": "^7.5.1",
     "leaflet": "^1.9.4"

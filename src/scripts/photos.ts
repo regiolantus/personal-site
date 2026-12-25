@@ -9,6 +9,7 @@ interface PhotoData {
   src: string;
   alt: string;
   title?: string;
+  titleLang?: string;
   story?: string;
   place?: { name: string; lat: number; lng: number; zoom?: number };
 }
@@ -208,7 +209,16 @@ class Viewer {
     this.photo.src = data.src;
     this.photo.alt = data.alt;
 
-    this.title.textContent = data.title ?? "";
+    // the title's own-language words are marked as such; its english stays english.
+    this.title.replaceChildren(
+      ...(data.title ?? "")
+        .split(/([\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]+)/u)
+        .map((text, i) =>
+          i % 2 && data.titleLang
+            ? Object.assign(document.createElement("span"), { lang: data.titleLang, textContent: text })
+            : text,
+        ),
+    );
     this.title.hidden = !data.title;
 
     this.story.replaceChildren(

@@ -10,6 +10,7 @@ import Comments from "../../src/components/Comments.astro";
 import GithubActivity from "../../src/components/GithubActivity.astro";
 import ListeningHours from "../../src/components/ListeningHours.astro";
 import MusicStats from "../../src/components/MusicStats.astro";
+import StudyStats from "../../src/components/StudyStats.astro";
 import TasteCompare from "../../src/components/TasteCompare.astro";
 import GuitarCover from "../../src/components/GuitarCover.astro";
 import NowPlaying from "../../src/components/NowPlaying.astro";
@@ -142,6 +143,24 @@ describe("AnilistRecent", () => {
 describe("MusicStats", () => {
   it("matches the client fixture", async () => {
     await expect(markup(await render(MusicStats))).toMatchFileSnapshot("../client/fixtures/music-stats.html");
+  });
+});
+
+describe("StudyStats", () => {
+  it("matches the client fixture", async () => {
+    await expect(markup(await render(StudyStats, "/study"))).toMatchFileSnapshot("../client/fixtures/study-stats.html");
+  });
+});
+
+describe("AnkiActivity", () => {
+  it("links to the study page only when asked", async () => {
+    expect(await render(AnkiActivity, "/", { moreHref: "/study" })).toMatch(/<a class="hm-more" href="\/study">/);
+    expect(await render(AnkiActivity)).not.toContain("hm-more");
+  });
+
+  it("is its own sheet only when asked", async () => {
+    expect(await render(AnkiActivity, "/study", { sheet: true })).toMatch(/class="heatmap sketch"/);
+    expect(await render(AnkiActivity)).not.toContain("sketch");
   });
 });
 

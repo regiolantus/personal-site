@@ -1,12 +1,13 @@
 // GET  /api/anki  a year of anki reviews for the home page heatmap.
-// POST /api/anki  replace stored days from `from` on; sent by the anki add-on
-//                 with `Authorization: Bearer <ANKI_TOKEN>`
-//                 (https://github.com/regiolantus/anki-site-stats).
+// POST /api/anki  replace stored days from `from` on, and the stats /study shows
+//                 (src/pages/api/study.ts); sent by the anki add-on with `Authorization: Bearer
+//                 <ANKI_TOKEN>` (https://github.com/regiolantus/anki-site-stats).
 // rendered on demand; DB and ANKI_TOKEN come from cloudflare.config.ts.
 import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";
 import { MAX_PUSH_DAYS, type AnkiDay, type AnkiPush } from "../../types/anki";
 import type { HeatmapDay, HeatmapResponse } from "../../types/heatmap";
+import { count, isoDay, parseStats, validDate } from "../../server/anki-stats";
 import { bearerMatches } from "../../server/bearer";
 import { logError } from "../../server/log";
 
@@ -17,7 +18,6 @@ const DAY_MS = 86_400_000;
 const WINDOW_DAYS = 365;
 /** a push larger than this is refused unread. */
 const MAX_BODY_BYTES = 64 * 1024;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const GET: APIRoute = async () => {
   try {
@@ -63,7 +63,7 @@ export const POST: APIRoute = async ({ request }) => {
     // one transaction: drop the pushed range, then insert it whole, so days
     // whose reviews were deleted in anki disappear too. json_each keeps it to
     // two queries however many days come in.
-    await env.DB.batch([
+    const writes = [
       env.DB.prepare(`DELETE FROM anki_reviews WHERE date >= ?`).bind(push.from),
       env.DB.prepare(
         `INSERT INTO anki_reviews (date, reviews, seconds)
@@ -72,7 +72,16 @@ export const POST: APIRoute = async ({ request }) => {
                 json_extract(value, '$.seconds')
            FROM json_each(?)`
       ).bind(JSON.stringify(push.days)),
-    ]);
+    ];
+    if (push.stats) {
+      writes.push(
+        env.DB.prepare(`INSERT OR REPLACE INTO anki_stats (id, body, pushed_at) VALUES (1, ?, ?)`).bind(
+          JSON.stringify(push.stats),
+          Date.now()
+        )
+      );
+    }
+    await env.DB.batch(writes);
 
     return json({ stored: push.days.length });
   } catch (err) {
@@ -87,7 +96,7 @@ export const ALL: APIRoute = () =>
 /** the push, or why it was refused. */
 function parsePush(data: unknown): AnkiPush | string {
   if (typeof data !== "object" || data === null) return "Invalid JSON";
-  const { from, days } = data as Record<string, unknown>;
+  const { from, days, stats } = data as Record<string, unknown>;
   if (!validDate(from)) return "`from` must be a YYYY-MM-DD date";
   if (!Array.isArray(days) || days.length > MAX_PUSH_DAYS) {
     return `\`days\` must be an array of at most ${MAX_PUSH_DAYS} days`;
@@ -106,16 +115,9 @@ function parsePush(data: unknown): AnkiPush | string {
     seen.add(date);
     if (reviews > 0) clean.push({ date, reviews, seconds });
   }
-  return { from, days: clean };
-}
-
-function validDate(value: unknown): value is string {
-  // round-trips only for real calendar days (no 2026-02-30).
-  return typeof value === "string" && DATE.test(value) && isoDay(Date.parse(value)) === value;
-}
-
-function count(value: unknown): value is number {
-  return Number.isSafeInteger(value) && (value as number) >= 0;
+  if (stats === undefined) return { from, days: clean };
+  const parsed = parseStats(stats);
+  return typeof parsed === "string" ? parsed : { from, days: clean, stats: parsed };
 }
 
 /** every day of the window, oldest first, with levels and a streak; empty before the first push. */
@@ -161,10 +163,6 @@ function currentStreak(days: HeatmapDay[]): number {
   let streak = 0;
   for (; i >= 0 && days[i].count > 0; i--) streak++;
   return streak;
-}
-
-function isoDay(ms: number): string {
-  return Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 10) : "";
 }
 
 function json(

@@ -1,6 +1,15 @@
 ---
 // reviews pushed by the anki add-on (regiolantus/anki-site-stats) to POST /api/anki.
 import Heatmap from "./Heatmap.astro";
+
+interface Props {
+  /** a link to more study stats, shown in the card's corner. */
+  moreHref?: string;
+  /** draw the card as its own sheet; off inside a sheet that holds it. */
+  sheet?: boolean;
+}
+
+const { moreHref, sheet } = Astro.props;
 ---
 <Heatmap
   label="My Anki reviews"
@@ -9,4 +18,6 @@ import Heatmap from "./Heatmap.astro";
   icon="fa-solid fa-layer-group"
   endpoint="/api/anki"
   unit="review"
+  more={moreHref ? { href: moreHref, text: "More study stats" } : undefined}
+  sheet={sheet}
 />
