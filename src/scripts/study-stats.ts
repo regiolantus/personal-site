@@ -15,7 +15,7 @@ const DAY_MS = 86_400_000;
 /** a finish further off than this is a guess not worth showing. */
 const MAX_GOAL_DAYS = 730;
 /** what each kanji level is called, from 0. */
-const KANJI_LEVELS = ["not started", "just started", "learning", "mature", "well known"];
+const KANJI_LEVELS = ["not started", "reviewing often", "learning", "mature", "long-term"];
 
 for (const root of document.querySelectorAll<HTMLElement>("[data-study-stats]")) {
   mount(root, root.dataset.studyStats!);
@@ -103,7 +103,7 @@ function renderGoal(section: HTMLElement, decks: AnkiDeck[], pushedAt: number | 
   pace.hidden = false;
 }
 
-/** a square per kanji, shaded by how well it is known, and a key that counts each shade. */
+/** a square per kanji, shaded by how far apart its reviews are, and a key that counts each shade. */
 function renderKanji(card: HTMLElement, kanji: AnkiKanji | undefined): void {
   if (!kanji?.chars) {
     card.remove();
@@ -123,7 +123,7 @@ function renderKanji(card: HTMLElement, kanji: AnkiKanji | undefined): void {
 
   const total = squares.length;
   card.querySelector(".ms-sub")!.textContent =
-    `I've started ${numFmt.format(total - counts[0])} of ${numFmt.format(total)}. The darker the square, the better I know it.`;
+    `I've started ${numFmt.format(total - counts[0])} of ${numFmt.format(total)}. The darker the square, the longer I can go between reviews.`;
   // best known first, like the deck bars.
   const key = counts.map((n, level) => {
     const entry = el("span", "st-key", `${numFmt.format(n)} ${KANJI_LEVELS[level]}`);
