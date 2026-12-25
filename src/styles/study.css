@@ -257,6 +257,32 @@
   font-weight: 700;
 }
 
+/* phones: the piles share one row, long labels on two lines, and the quiz takes
+   the row under it. the first label is the longest, so it gets more of the row. */
+@container (max-width: 560px) {
+  .st-tabs,
+  .st-quiz-start {
+    flex: 1 1 100%;
+  }
+
+  .st-tabs {
+    flex-wrap: nowrap;
+    gap: 0.6rem;
+  }
+
+  .st-tabs button {
+    flex: 1 1 0;
+    min-height: 2.75rem;
+    padding-inline: 0.35rem;
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+
+  .st-tabs button:first-child {
+    flex-grow: 1.35;
+  }
+}
+
 /* on the scene, so the ring is white, as on the cards */
 .st-words .ink-button:focus-visible {
   outline-color: #fff;
@@ -404,25 +430,9 @@ button.st-flip:hover {
   color: var(--ink-soft);
 }
 
-/* the numbers: room around each, and the figures in a column of their own so
-   the words beside them line up */
+/* the numbers: laid out in src/styles/music.css, with shorter figures here */
 .st-numbers {
-  padding-block: 1.1rem 1.2rem;
-}
-
-.st-numbers .ms-tiles {
-  gap: 0.9rem 2rem;
-  margin-top: 1rem;
-}
-
-.st-numbers .ms-tile {
-  display: grid;
-  grid-template-columns: 5.25rem minmax(0, 1fr);
-  gap: 0.75rem;
-}
-
-.st-numbers .ms-note {
-  margin-top: 1.25rem;
+  --ms-figure: 5.25rem;
 }
 
 /* the page: every card one width, the heatmap's (760px inside its padding) */

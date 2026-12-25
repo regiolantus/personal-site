@@ -37,6 +37,26 @@ const nextUp = [
   ["nz.svg", "New Zealand"],
 ];
 
+const desktop = [
+  ["CPU", "AMD Ryzen 7 3700X"],
+  ["CPU cooler", "be quiet! Dark Rock 4"],
+  ["GPU", "NVIDIA GeForce GTX 1660 SUPER"],
+  ["Memory", "48 GB DDR4 (2 x 16 GB G.Skill Ripjaws V, 2 x 8 GB Corsair Vengeance LPX)"],
+  ["Storage", "4 TB WD_BLACK SN850X, 500 GB Samsung 970 EVO Plus, 500 GB Samsung 860 EVO"],
+  ["Motherboard", "Gigabyte B450M DS3H V2"],
+  ["Power supply", "EVGA SuperNOVA 650 GA (650 W, 80+ Gold)"],
+  ["Monitors", "27\" ASUS VG2791R, 24\" AOC 24B2W1"],
+];
+
+const laptop = [
+  ["Model", "Dell 16 Plus (DB16255)"],
+  ["CPU", "AMD Ryzen AI 7 350"],
+  ["GPU", "AMD Radeon 860M (integrated)"],
+  ["Memory", "32 GB"],
+  ["Display", "16\", 1920 x 1200"],
+  ["OS", "Debian 13 with GNOME, dual boot with Windows"],
+];
+
 /** fingerprint of public/regiolantus.pub: `ssh-keygen -lf public/regiolantus.pub` */
 const SIGNING_KEY_FINGERPRINT = "SHA256:gqwePEAgkwW5FxDwAcg+6u/7GRbk2CAVRq0VbCBXodY";
 
@@ -53,7 +73,7 @@ const photosFor = (country: string) => {
 <div class="about">
 <p class="facts">he/him/his | INTJ | US East Coast | Bioinformatics / Software Engineering</p>
 <p>I come from a life sciences and statistics background. I'm Chinese-American, and try my best to keep in touch with my roots. I also rely on caffeine a lot these days... 🫠</p>
-<p>My hobbies include practicing on my electric guitar, cooking, shitposting, playing games, watching anime, and keeping pets. I'm looking to adopt my own little Usagis soon! If for some reason you're interested in me rambling about my interests you can probably find me talking about them in the <a href="/ramblings">ramblings page.</a></p>
+<p>My hobbies include practicing on my electric guitar, cooking, shitposting, <a href="#setup">playing games</a>, watching anime, and keeping pets. I'm looking to adopt my own little Usagis soon! If for some reason you're interested in me rambling about my interests you can probably find me talking about them in the <a href="/ramblings">ramblings page.</a></p>
 
 <h2>Background</h2>
 <p>As an undergrad I studied biochemistry and statistics, which must have naturally lent itself to my interest in bioinformatics. As for the specific niche of bioinformatics I'm interested in, it's probably structural bioinformatics. It's pretty cool to be able to visualize something as small as a protein, <a href="#protein">right here in the browser.</a> But I also just think it's very interesting to be able to understand, structurally, why certain drugs work the way they work.</p>
@@ -94,6 +114,16 @@ const photosFor = (country: string) => {
   {nextUp.map(([flag, name]) => <li><img src={`/assets/flags/${flag}`} alt="" width="20" height="15" loading="lazy" /> {name}</li>)}
 </ul>
 
+<h2 id="setup">My setup</h2>
+<h3>Desktop</h3>
+<ul class="setup">
+  {desktop.map(([part, name]) => <li><strong>{part}</strong>: {name}</li>)}
+</ul>
+<h3>Laptop</h3>
+<ul class="setup">
+  {laptop.map(([part, name]) => <li><strong>{part}</strong>: {name}</li>)}
+</ul>
+
 <h2>Why did I make this site?</h2>
 <p>The main reason I made this was to sharpen my front-end development skills coming from a primarily back-end profile. But this site also serves as a place for me to <a href="/ramblings">talk about things I care about</a> or share <a href="/photos">photos of cool stuff</a>. You can also <a href="/messages">say hi</a>! Please enjoy your stay!</p>
 
@@ -113,14 +143,40 @@ const photosFor = (country: string) => {
     margin: 2.5rem 0 0.5rem;
   }
 
-  .languages {
+  /* the hobbies paragraph links here; clear the phone nav, which wraps to two
+     rows, then three (as in ProteinViewer.astro) */
+  @media (max-width: 700px) {
+    #setup {
+      scroll-margin-top: 8rem;
+    }
+  }
+
+  @media (max-width: 374px) {
+    #setup {
+      scroll-margin-top: 11rem;
+    }
+  }
+
+  .languages,
+  .setup {
     max-width: 70ch;
     padding-left: 1.25rem;
     text-shadow: var(--text-shadow-soft);
   }
 
-  .languages li + li {
+  .languages li + li,
+  .setup li + li {
     margin-top: 0.25rem;
+  }
+
+  /* one list per computer, straight under its name */
+  h3 {
+    font-size: 1.25rem;
+    margin: 0.5rem 0 0.4rem;
+  }
+
+  .setup {
+    margin-top: 0;
   }
 
   .countries {
