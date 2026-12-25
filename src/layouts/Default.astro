@@ -2,7 +2,7 @@
 import Sidebar from "../components/Sidebar.astro";
 import Socials from "../components/Socials.astro";
 import Comments from "../components/Comments.astro";
-import { siteTitle, siteDescription, siteImage } from "../site";
+import { oldHost, siteTitle, siteDescription, siteImage, siteUrl } from "../site";
 import "../styles/style.css";
 import "../styles/images.css";
 import "../styles/sketch.css";
@@ -32,6 +32,13 @@ const previewTitle = socialTitle ?? (title ? `${title} | ${siteTitle}` : siteTit
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <!-- the old address to the same page on the new one. here and not in _redirects, which
+       can't redirect by domain. first, so the old page doesn't load its styles and scripts -->
+  <script is:inline define:vars={{ oldHost, siteUrl }}>
+    if (location.hostname === oldHost) {
+      location.replace(siteUrl + location.pathname + location.search + location.hash);
+    }
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content={description}>
   <title>{title ?? siteTitle}</title>

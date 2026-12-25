@@ -13,6 +13,7 @@ import MusicStats from "../../src/components/MusicStats.astro";
 import TasteCompare from "../../src/components/TasteCompare.astro";
 import GuitarCover from "../../src/components/GuitarCover.astro";
 import NowPlaying from "../../src/components/NowPlaying.astro";
+import Default from "../../src/layouts/Default.astro";
 
 type Component = Parameters<AstroContainer["renderToString"]>[0];
 
@@ -22,9 +23,35 @@ function markup(html: string): string {
 }
 
 async function render(component: Component, path = "/", props: Record<string, unknown> = {}) {
-  const container = await AstroContainer.create();
+  // the layout makes absolute links from it
+  const container = await AstroContainer.create({ astroConfig: { site: "https://site.test" } });
   return container.renderToString(component, { request: new Request(`https://site.test${path}`), props });
 }
+
+describe("the redirect from the old address", () => {
+  /** runs the page's first script at `url`; returns where it sent the visitor, if anywhere. */
+  async function visit(url: string): Promise<string | null> {
+    const html = await render(Default, "/about", { title: "About" });
+    const script = /<script\b[^>]*>([\s\S]*?)<\/script>/.exec(html)![1];
+    let sentTo: string | null = null;
+    const { hostname, pathname, search, hash } = new URL(url);
+    const location = { hostname, pathname, search, hash, replace: (to: string) => (sentTo = to) };
+    new Function("location", script)(location);
+    return sentTo;
+  }
+
+  it.each([
+    ["/", "/"],
+    ["/ramblings/jobful#comments", "/ramblings/jobful#comments"],
+    ["/music?compare=someone", "/music?compare=someone"],
+  ])("keeps the page: %s", async (from, to) => {
+    expect(await visit(`https://site.regiolantus.workers.dev${from}`)).toBe(`https://regiolantus.com${to}`);
+  });
+
+  it.each(["https://regiolantus.com/about", "http://localhost:4321/about"])("leaves %s alone", async (url) => {
+    expect(await visit(url)).toBeNull();
+  });
+});
 
 describe("Comments", () => {
   it("matches the client fixture", async () => {

@@ -10,6 +10,8 @@ export const reservedNames = ["regi", "regiolantus"];
 export const ownerDiscordId = "210357721097175041";
 /** where the site is served in production. */
 export const siteUrl = "https://regiolantus.com";
+/** the address before the domain. it still answers, and its pages send visitors to siteUrl. */
+export const oldHost = "site.regiolantus.workers.dev";
 
 /**
  * how the worker names itself to the apis it calls, in the form listenbrainz
