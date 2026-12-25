@@ -201,12 +201,12 @@ describe("the study stats", () => {
     await start(answer(stats({ kanji: { chars: "支給重未", levels: "4410" } })));
     const squares = [...document.querySelectorAll<HTMLElement>(".st-square")];
     expect(squares.map((s) => [s.textContent, s.dataset.level])).toEqual([["支", "4"], ["給", "4"], ["重", "1"], ["", "0"]]);
-    expect($(".st-kanji .ms-sub").textContent).toBe("I've started 3 of 4. The darker the square, the better I know it.");
+    expect($(".st-kanji .ms-sub").textContent).toBe("I've started 3 of 4. The darker the square, the longer I can go between reviews.");
     expect([...document.querySelectorAll(".st-wall-key .st-key")].map((k) => k.textContent)).toEqual([
-      "2 well known",
+      "2 long-term",
       "0 mature",
       "0 learning",
-      "1 just started",
+      "1 reviewing often",
       "1 not started",
     ]);
     const zoom = $(".st-wall-zoom");
