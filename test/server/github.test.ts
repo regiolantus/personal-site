@@ -58,7 +58,7 @@ describe("fetchContributions", () => {
   it("sends a user agent and asks for html", async () => {
     net.on(CALENDAR, new Response(calendarHtml([{ date: "2026-01-01", count: 0, level: 0 }])));
     await load();
-    expect(net.requests[0].headers.get("User-Agent")).toBe("regiolantus-personal-site/1.0 ( https://site.regiolantus.workers.dev )");
+    expect(net.requests[0].headers.get("User-Agent")).toBe("regiolantus-personal-site/1.0 ( https://regiolantus.com )");
     expect(net.requests[0].headers.get("Accept")).toBe("text/html");
   });
 

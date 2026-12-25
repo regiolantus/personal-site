@@ -5,6 +5,11 @@ export default defineConfig({
     name: "site",
     compatibilityDate: "2026-12-01",
     observability: { enabled: true },
+    // the deploy attaches this and makes its dns record and certificate.
+    domains: ["regiolantus.com"],
+    // the old url (site.regiolantus.workers.dev) stays up for links and tools that
+    // still use it. without this, setting domains turns it off.
+    workersDev: true,
     assets: {
       // unknown paths get src/pages/404.astro
       notFoundHandling: "404-page",

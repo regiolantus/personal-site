@@ -9,7 +9,7 @@ export const reservedNames = ["regi", "regiolantus"];
 /** the owner's discord user id: their messages in rambling threads show as the owner's. */
 export const ownerDiscordId = "210357721097175041";
 /** where the site is served in production. */
-export const siteUrl = "https://site.regiolantus.workers.dev";
+export const siteUrl = "https://regiolantus.com";
 
 /**
  * how the worker names itself to the apis it calls, in the form listenbrainz

@@ -66,7 +66,7 @@ describe("fetchLatestListen", () => {
     await lb.fetchLatestListen();
     const recent = net.calls(LISTENS)[0];
     expect(new URL(recent.url).searchParams.get("count")).toBe("1");
-    expect(recent.headers.get("User-Agent")).toBe("regiolantus-personal-site/1.0 ( https://site.regiolantus.workers.dev )");
+    expect(recent.headers.get("User-Agent")).toBe("regiolantus-personal-site/1.0 ( https://regiolantus.com )");
   });
 
   it("returns null for an account with no listens", async () => {
@@ -327,7 +327,7 @@ describe("fetchTopArtists", () => {
     expect(await lb.fetchTopArtists("some one")).toEqual([{ name: "Radiohead", listens: 40 }]);
     const req = net.calls(STATS)[0];
     expect(req.url).toBe(`${STATS}some%20one/artists?range=all_time&count=1000`);
-    expect(req.headers.get("User-Agent")).toMatch(/^regiolantus-personal-site\/1\.0 \( https:\/\/site\.regiolantus\.workers\.dev \)$/);
+    expect(req.headers.get("User-Agent")).toMatch(/^regiolantus-personal-site\/1\.0 \( https:\/\/regiolantus\.com \)$/);
   });
 
   it.each([

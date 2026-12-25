@@ -6,7 +6,7 @@ import cloudflareConfig from "./cloudflare.config.ts";
 // (e.g. src/pages/api/comments.ts) runs on the worker per request
 export default defineConfig({
   // production url: absolute links in <head> (canonical, link preview image) need it
-  site: "https://site.regiolantus.workers.dev",
+  site: "https://regiolantus.com",
   adapter: cloudflare({
     // build-time images only, so no cloudflare images binding
     imageService: "compile",
