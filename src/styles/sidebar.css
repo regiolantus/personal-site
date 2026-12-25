@@ -76,7 +76,7 @@
         margin: 0;
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
+        gap: 6px 4px;
         padding: 8px max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left));
         background: var(--paper);
     }
@@ -111,8 +111,9 @@
         padding: 1.25rem max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
     }
 
+    /* seven items, four over three: at 21% wide no row can take a fifth */
     .panel {
-        flex: 1 1 auto;
+        flex: 1 1 21%;
         margin: 0;
         padding: 0;
     }
@@ -128,7 +129,9 @@
         align-items: center;
         justify-content: center;
         min-height: 44px;
-        padding: 0 10px;
+        /* tight, and smaller on the narrowest phones, so four fit in a row */
+        padding: 0 5px;
+        font-size: clamp(0.9rem, 4.6vw, 1.125rem);
         white-space: nowrap;
         text-align: center;
     }

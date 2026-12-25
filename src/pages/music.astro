@@ -1,7 +1,8 @@
 ---
-// music stats: a year of listenbrainz listens in numbers, top artists, month by
-// month and by hour, a taste comparison with the visitor, my guitar cover, then
-// last.fm's weekly chart (updated by .github/workflows/lastfm-chart.yml).
+// music stats: last.fm's weekly chart of album covers (updated by
+// .github/workflows/lastfm-chart.yml), then a year of listenbrainz listens: top
+// artists, by month, in numbers and by hour, a taste comparison with the visitor,
+// and my guitar cover.
 import Default from "../layouts/Default.astro";
 import MusicStats from "../components/MusicStats.astro";
 import Sketch from "../components/Sketch.astro";
@@ -18,19 +19,19 @@ import "../styles/music.css";
     A year of what I listen to, counted from my <a href={LISTENBRAINZ_PROFILE} target="_blank" rel="noopener">ListenBrainz</a> scrobbles. I have a <a href={LASTFM_PROFILE} target="_blank" rel="noopener">Last.fm</a> account too but I don't feel like paying for an API key for this data!
   </p>
 
-  <MusicStats />
-  <ListeningHours sheet />
-  <TasteCompare />
-  <GuitarCover />
-
   <div class="lfm-chart sketch">
     <Sketch />
     <h2 class="hm-status">
       <i class="fa-brands fa-lastfm" aria-hidden="true"></i>
       This week on Last.fm
     </h2>
-    <img src="/assets/images/lfm-chart.jpg" alt="My most played albums on Last.fm this week, as a grid of album covers" loading="lazy">
+    <img src="/assets/images/lfm-chart.jpg" alt="My most played albums on Last.fm this week, as a grid of album covers" width="1250" height="1250">
   </div>
+
+  <MusicStats />
+  <ListeningHours sheet />
+  <TasteCompare />
+  <GuitarCover />
 </div>
 </Default>
 

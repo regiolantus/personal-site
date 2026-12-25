@@ -17,7 +17,7 @@ const DAY_MS = 86_400_000;
 /** days the heatmap shows, ending at the newest day. */
 const WINDOW_DAYS = 365;
 /** a push larger than this is refused unread. */
-const MAX_BODY_BYTES = 64 * 1024;
+const MAX_BODY_BYTES = 128 * 1024;
 
 export const GET: APIRoute = async () => {
   try {

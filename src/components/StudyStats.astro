@@ -1,18 +1,73 @@
 ---
-// my anki flashcards in numbers, progress through each deck, and the words i
-// forget most, for /study. filled by src/scripts/study-stats.ts from /api/study
-// (a StudyResponse); it removes itself when the endpoint fails or the add-on has
-// sent no stats yet, and a card or tile with nothing to show removes itself alone.
+// my japanese so far, for /study: the cards left in the deck i'm on, a wall of
+// every kanji in my decks, words as flashcards to flip or be quizzed on, progress
+// through each deck, and my anki reviews in numbers. filled by
+// src/scripts/study-stats.ts from /api/study (a StudyResponse); it removes itself
+// when the endpoint fails or the add-on has sent no stats yet, and a piece with
+// nothing to show removes itself alone.
 import "@fontsource/yomogi/400.css";
 import "../styles/heatmap.css";
 import "../styles/music.css";
 import "../styles/study.css";
 import Sketch from "./Sketch.astro";
 
-// the tiles hold their place while the numbers load.
+// the numbers, and ten blank cards, hold their place while the stats load.
 const tiles = ["reviews", "hours", "busiest", "started", "mature", "retention"];
 ---
 <div class="study-stats" data-study-stats="/api/study" aria-busy="true">
+  <section class="st-goal" aria-labelledby="st-goal-title">
+    <h2 id="st-goal-title">Loading my cards…</h2>
+    <p class="st-goal-pace" hidden></p>
+  </section>
+
+  <section class="ms-card st-kanji sketch" aria-labelledby="st-kanji-title">
+    <Sketch />
+    <h2 class="hm-status" id="st-kanji-title">
+      <i class="fa-solid fa-table-cells" aria-hidden="true"></i>
+      Kanji in my decks
+    </h2>
+    <p class="ms-sub"></p>
+    <!-- the key under it says in words what the shades show. -->
+    <div class="st-wall" lang="ja" aria-hidden="true"></div>
+    <p class="st-deck-key st-wall-key"></p>
+    <button class="ink-button sketch-lite st-wall-zoom" type="button" aria-pressed="false">Show the characters</button>
+  </section>
+
+  <section class="st-words" aria-labelledby="st-words-title">
+    <h2 id="st-words-title">Words from my flashcards</h2>
+    <p class="st-words-sub">Flip a card for its reading and meaning.</p>
+    <div class="st-words-bar">
+      <div class="st-tabs" role="group" aria-label="Which words" hidden></div>
+      <button class="ink-button sketch-lite st-quiz-start" type="button" hidden>Quiz me</button>
+    </div>
+    <ol class="st-word-list">
+      {Array.from({ length: 10 }, () => <li class="st-word"><span class="st-flip sketch-lite"></span></li>)}
+    </ol>
+    <div class="st-quiz" role="group" aria-label="Quiz" hidden>
+      <p class="st-quiz-at" tabindex="-1"></p>
+      <div class="st-quiz-card"></div>
+      <div class="st-quiz-buttons st-quiz-answers">
+        <button class="ink-button sketch-lite" type="button" data-answer="missed">Didn't know</button>
+        <button class="ink-button sketch-lite" type="button" data-answer="knew">Knew it</button>
+      </div>
+      <div class="st-quiz-buttons">
+        <button class="ink-button sketch-lite st-quiz-again" type="button" hidden>Try again</button>
+        <button class="ink-button sketch-lite st-quiz-stop" type="button">Back to the cards</button>
+      </div>
+    </div>
+    <p class="visually-hidden" role="status"></p>
+  </section>
+
+  <section class="ms-card st-decks sketch" aria-labelledby="st-decks-title">
+    <Sketch />
+    <h2 class="hm-status" id="st-decks-title">
+      <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+      Decks I'm working through
+    </h2>
+    <p class="ms-sub">Mature cards wait three weeks or more between reviews.</p>
+    <ul class="st-deck-list"></ul>
+  </section>
+
   <section class="ms-card st-numbers sketch" aria-labelledby="st-numbers-title">
     <Sketch />
     <h2 class="hm-status" id="st-numbers-title">
@@ -28,26 +83,6 @@ const tiles = ["reviews", "hours", "busiest", "started", "mature", "retention"];
       ))}
     </dl>
     <p class="ms-note"></p>
-  </section>
-
-  <section class="ms-card st-decks sketch" aria-labelledby="st-decks-title">
-    <Sketch />
-    <h2 class="hm-status" id="st-decks-title">
-      <i class="fa-solid fa-book-open" aria-hidden="true"></i>
-      Decks I'm working through
-    </h2>
-    <p class="ms-sub">Mature cards wait three weeks or more between reviews.</p>
-    <ul class="st-deck-list"></ul>
-  </section>
-
-  <section class="ms-card st-words sketch" aria-labelledby="st-words-title">
-    <Sketch />
-    <h2 class="hm-status" id="st-words-title">
-      <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-      Words I keep forgetting
-    </h2>
-    <p class="ms-sub">Times I learned each one, then forgot it again.</p>
-    <ol class="st-word-list"></ol>
   </section>
 </div>
 

@@ -30,8 +30,20 @@ export interface AnkiStats {
   retention: { reviews: number; passed: number };
   /** the decks named in the add-on's config, in its order. */
   decks: AnkiDeck[];
-  /** the words forgotten most often, most first. */
+  /** the words forgotten most often, most first; not yet mature, from add-ons that send `stuck`. */
   words: AnkiWord[];
+  /** words forgotten often that are now mature. this and what follows is left out by older add-ons. */
+  stuck?: AnkiWord[];
+  /** the words started last, newest first. */
+  newest?: AnkiWord[];
+  kanji?: AnkiKanji;
+}
+
+/** every kanji in the decks' words, in the order started, then the ones not started. */
+export interface AnkiKanji {
+  chars: string;
+  /** a digit per kanji: 0 not started, 1 to 4 an interval under 7, 21 and 90 days, and 90 or more. */
+  levels: string;
 }
 
 export interface AnkiDeck {
@@ -41,6 +53,8 @@ export interface AnkiDeck {
   total: number;
   started: number;
   mature: number;
+  /** of `started`, first answered in the last 30 days; left out by older add-ons. */
+  recent?: number;
 }
 
 export interface AnkiWord {
@@ -65,3 +79,7 @@ export interface StudyResponse {
 export const MAX_PUSH_DAYS = 800;
 /** most decks, and most words, its stats may carry. */
 export const MAX_STATS_ITEMS = 50;
+/** most kanji they may carry; japanese has 2136 in everyday use. */
+export const MAX_KANJI = 3000;
+/** days `AnkiDeck.recent` covers. */
+export const PACE_DAYS = 30;
