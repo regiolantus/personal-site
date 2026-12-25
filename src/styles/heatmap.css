@@ -99,6 +99,16 @@ a.hm-total:hover {
   text-decoration: none;
 }
 
+/* phones: the heading needs the whole line, so the link sits under the total */
+@media (max-width: 480px) {
+  .hm-more {
+    position: static;
+    display: flex;
+    width: fit-content;
+    margin: -0.4rem 0 0.75rem;
+  }
+}
+
 .hm-more i {
   font-size: 0.7rem;
   color: var(--hm-accent);

@@ -1,0 +1,56 @@
+---
+// my anki flashcards in numbers, progress through each deck, and the words i
+// forget most, for /study. filled by src/scripts/study-stats.ts from /api/study
+// (a StudyResponse); it removes itself when the endpoint fails or the add-on has
+// sent no stats yet, and a card or tile with nothing to show removes itself alone.
+import "@fontsource/yomogi/400.css";
+import "../styles/heatmap.css";
+import "../styles/music.css";
+import "../styles/study.css";
+import Sketch from "./Sketch.astro";
+
+// the tiles hold their place while the numbers load.
+const tiles = ["reviews", "hours", "busiest", "started", "mature", "retention"];
+---
+<div class="study-stats" data-study-stats="/api/study" aria-busy="true">
+  <section class="ms-card st-numbers sketch" aria-labelledby="st-numbers-title">
+    <Sketch />
+    <h2 class="hm-status" id="st-numbers-title">
+      <i class="fa-solid fa-chart-simple" aria-hidden="true"></i>
+      Flashcards in numbers
+    </h2>
+    <dl class="ms-tiles">
+      {tiles.map((stat) => (
+        <div class="ms-tile" data-stat={stat}>
+          <dt class="ms-label">Loading…</dt>
+          <dd class="ms-value"></dd>
+        </div>
+      ))}
+    </dl>
+    <p class="ms-note"></p>
+  </section>
+
+  <section class="ms-card st-decks sketch" aria-labelledby="st-decks-title">
+    <Sketch />
+    <h2 class="hm-status" id="st-decks-title">
+      <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+      Decks I'm working through
+    </h2>
+    <p class="ms-sub">Mature cards wait three weeks or more between reviews.</p>
+    <ul class="st-deck-list"></ul>
+  </section>
+
+  <section class="ms-card st-words sketch" aria-labelledby="st-words-title">
+    <Sketch />
+    <h2 class="hm-status" id="st-words-title">
+      <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+      Words I keep forgetting
+    </h2>
+    <p class="ms-sub">Times I learned each one, then forgot it again.</p>
+    <ol class="st-word-list"></ol>
+  </section>
+</div>
+
+<script>
+  import "../scripts/study-stats";
+</script>

@@ -1,6 +1,7 @@
 /* gaegu, a soft rounded handwriting, for every word on the site, to sit with
-   the illustration. latin subset only; anything else (kana, hangul, accented
-   latin) falls back to system ui, kept the same size by font-size-adjust. */
+   the illustration. latin subset only; japanese is oyatsupokke's (oyatsupokke.css),
+   and anything else (hangul, accented latin, the kanji it lacks) falls back to
+   system ui. font-size-adjust keeps them one size. */
 @font-face {
     font-family: "Gaegu";
     font-style: normal;
@@ -24,8 +25,8 @@
     /* soft dark halo that lifts body-size text off the busy background
        without dimming the background itself */
     --text-shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.55), 0 2px 12px rgba(0, 0, 0, 0.4);
-    --font-display: "Gaegu", system-ui, sans-serif;
-    --font-body: "Gaegu", system-ui, sans-serif;
+    --font-display: "Gaegu", "Oyatsupokke", system-ui, sans-serif;
+    --font-body: "Gaegu", "Oyatsupokke", system-ui, sans-serif;
 
     /* colors taken from the background illustration (public/assets/images/background.png) */
     --petal: oklch(0.78 0.13 25);   /* cherry petals, #ff928c */
@@ -85,6 +86,12 @@ body {
   /* and a step up from 16px: the hand's strokes are thin, so running text
      and the nav need more size than a sans would to read as easily */
   font-size: 1.125rem;
+}
+
+/* chinese shares kanji with japanese, but oyatsupokke lacks its simplified
+   characters: one face for the whole word, rather than two inside it */
+:lang(zh) {
+  font-family: "Gaegu", system-ui, sans-serif;
 }
 
 /* form controls don't inherit type by default */

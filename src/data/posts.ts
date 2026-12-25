@@ -23,6 +23,8 @@ export interface Photo {
   alt: string;
   /** heading in the caption panel, usually the place, e.g. "Mt Fuji". */
   title?: string;
+  /** language of the title's chinese or japanese words. chinese needs it, to stay out of the japanese font. */
+  titleLang?: string;
   /** a sentence or a few under the title. a blank line starts a new paragraph. */
   story?: string;
   place?: Place;
@@ -196,11 +198,11 @@ export const posts: Post[] = [
     photos: [
       { file: "20260311_194532.jpeg", alt: "A bowl of jambalaya", title: "Jambalaya" },
       { file: "67055896212__74CDD32A-300B-498A-AA45-529F1177C448.jpeg", alt: "A plate of chicken tikka", title: "Chicken tikka" },
-      { file: "IMG_0350.jpeg", alt: "Sichuan fish poached in chili oil", title: "水煮鱼 (water-boiled fish)" },
+      { file: "IMG_0350.jpeg", alt: "Sichuan fish poached in chili oil", title: "水煮鱼 (water-boiled fish)", titleLang: "zh-Hans" },
       { file: "IMG_0927.jpeg", alt: "A bowl of wonton soup", title: "Wonton soup" },
       { file: "IMG_4870.jpeg", alt: "Moqueca, a Brazilian seafood stew", title: "Moqueca (Brazilian seafood stew)" },
-      { file: "IMG_6100.jpeg", alt: "Braised pork over rice", title: "卤肉饭 (braised pork rice)" },
-      { file: "IMG_6196.jpeg", alt: "A bowl of soy sauce ramen", title: "醤油ラーメン (soy sauce ramen)" },
+      { file: "IMG_6100.jpeg", alt: "Braised pork over rice", title: "卤肉饭 (braised pork rice)", titleLang: "zh-Hans" },
+      { file: "IMG_6196.jpeg", alt: "A bowl of soy sauce ramen", title: "醤油ラーメン (soy sauce ramen)", titleLang: "ja" },
     ],
   },
 ];

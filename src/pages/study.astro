@@ -1,0 +1,17 @@
+---
+// study stats: my anki flashcards in numbers, deck by deck, the words i forget
+// most, then a year of reviews. all pushed by the anki add-on
+// (https://github.com/regiolantus/anki-site-stats).
+import Default from "../layouts/Default.astro";
+import StudyStats from "../components/StudyStats.astro";
+import AnkiActivity from "../components/AnkiActivity.astro";
+---
+<Default title="Study">
+<div class="study-page">
+  <h1 class="page-title">Study</h1>
+  <p class="lede">Flashcards I review in <a href="https://apps.ankiweb.net" target="_blank" rel="noopener">Anki</a>, mostly Japanese right now.</p>
+
+  <StudyStats />
+  <AnkiActivity sheet />
+</div>
+</Default>

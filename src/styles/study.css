@@ -1,0 +1,187 @@
+/* the /study stats (src/components/StudyStats.astro): the /music stats' cards and
+   tiles (src/styles/music.css) in sky, study's color, plus a bar per deck and
+   the words forgotten most. */
+.study-stats {
+  display: grid;
+  gap: 1.5rem;
+  margin: 1.5rem 0;
+}
+
+.study-stats .ms-card {
+  --hm-accent: var(--sky-ink);
+  /* the study heatmap's fourth and second steps: known well, then still
+     learning (a touch deeper than the heatmap's, to clear 2:1 on paper) */
+  --st-mature: oklch(0.48 0.099 215);
+  --st-young: oklch(0.72 0.095 215);
+}
+
+/* flashcards reach rarer kanji than oyatsupokke has: those come from yomogi, a
+   loose pen hand near it, loaded only when one shows up. it has one weight, and
+   a faked bold clogs the kanji. */
+.study-page :lang(ja) {
+  font-family: "Gaegu", "Oyatsupokke", "Yomogi", system-ui, sans-serif;
+  font-weight: 400;
+}
+
+/* a deck: name and share started on one line, the bar, then the split in numbers */
+.st-deck-list {
+  display: grid;
+  gap: 1.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-deck {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.35rem 0.75rem;
+  align-items: baseline;
+}
+
+.st-deck-name {
+  overflow-wrap: anywhere;
+  font-size: 1.1rem;
+}
+
+.st-deck-share {
+  font-size: 0.95rem;
+}
+
+.st-deck-bar,
+.st-deck-key {
+  grid-column: 1 / -1;
+}
+
+.st-deck-bar {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.st-part {
+  flex: 0 1 0;
+  min-width: 2px;
+}
+
+[data-part="mature"] { --st-part: var(--st-mature); }
+[data-part="young"] { --st-part: var(--st-young); }
+[data-part="new"] { --st-part: oklch(0.31 0.035 40 / 0.1); }
+
+.st-part,
+.st-key::before {
+  background: var(--st-part);
+}
+
+.st-deck-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.st-key::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 0.35rem;
+  border-radius: 2px;
+}
+
+/* a forgotten word: the word and its reading, how often, then the meaning under them */
+.st-word-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-word {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.1rem 0.6rem;
+  align-items: baseline;
+  padding: 0.5rem 0.8rem;
+  border-radius: 6px 4px 7px 5px / 5px 7px 4px 6px;
+  background: oklch(0.31 0.035 40 / 0.05);
+}
+
+.st-word-ja {
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+
+/* full ink: the kana are too small at this size for the soft one */
+.st-word-reading {
+  font-size: 0.95rem;
+}
+
+.st-word-meaning {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  font-size: 0.95rem;
+}
+
+.st-word-lapses {
+  grid-column: 3;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+
+/* the page: every card one width, the heatmap's (760px inside its padding) */
+.study-page {
+  max-width: calc(760px + 2rem);
+}
+
+.study-page .heatmap {
+  max-width: none;
+  margin: 1.5rem 0;
+}
+
+/* wide screens: the words move into a second column, level with the first card */
+@media (min-width: 1400px) {
+  .study-page:has(.st-words) {
+    display: grid;
+    grid-template-columns: minmax(0, calc(760px + 2rem)) minmax(300px, 400px);
+    /* the last row takes the words' extra height, so the cards beside them stay together */
+    grid-template-rows: repeat(5, auto) 1fr;
+    column-gap: 3rem;
+    max-width: none;
+  }
+
+  .study-page:has(.st-words) > *,
+  .study-page .study-stats > * {
+    grid-column: 1;
+  }
+
+  .study-page:has(.st-words) .study-stats {
+    display: contents;
+  }
+
+  .study-page:has(.st-words) .study-stats > .ms-card {
+    margin: 1.5rem 0 0;
+  }
+
+  .study-page .study-stats > .st-words {
+    grid-column: 2;
+    /* from the third row (title, lede, then the cards) down */
+    grid-row: 3 / -1;
+    align-self: start;
+  }
+}
+
+@media (forced-colors: active) {
+  .st-part,
+  .st-key::before {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+  }
+}
