@@ -1,6 +1,6 @@
 // checks what the anki add-on pushes to POST /api/anki: the stats snapshot, and
 // the dates and counts it shares with the days.
-import { MAX_STATS_ITEMS, type AnkiDeck, type AnkiStats, type AnkiWord } from "../types/anki";
+import { MAX_KANJI, MAX_STATS_ITEMS, type AnkiDeck, type AnkiKanji, type AnkiStats, type AnkiWord } from "../types/anki";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** longest deck name or word field kept; the add-on cuts words at 100. */
@@ -8,7 +8,7 @@ const MAX_TEXT = 200;
 
 /** the stats with only the fields the site uses, or why they were refused. */
 export function parseStats(data: unknown): AnkiStats | string {
-  const { reviews, seconds, days, since, busiest, retention, decks, words } = fields(data);
+  const { reviews, seconds, days, since, busiest, retention, decks, words, stuck, newest, kanji } = fields(data);
   if (!count(reviews) || !count(seconds) || !count(days)) {
     return "`stats` needs whole numbers from 0 for `reviews`, `seconds` and `days`";
   }
@@ -27,9 +27,23 @@ export function parseStats(data: unknown): AnkiStats | string {
   }
 
   const cleanDecks = list(decks, parseDeck);
-  if (!cleanDecks) return `\`stats.decks\` must be at most ${MAX_STATS_ITEMS} decks with \`name\`, \`total\`, \`started\` and \`mature\``;
+  if (!cleanDecks) return `\`stats.decks\` must be at most ${MAX_STATS_ITEMS} decks with \`name\`, \`total\`, \`started\` and \`mature\`, and perhaps \`recent\``;
   const cleanWords = list(words, parseWord);
   if (!cleanWords) return `\`stats.words\` must be at most ${MAX_STATS_ITEMS} words with \`word\`, \`reading\`, \`meaning\` and \`lapses\``;
+
+  // older add-ons send none of these; what is missing stays missing.
+  const extra: Pick<AnkiStats, "stuck" | "newest" | "kanji"> = {};
+  for (const [name, value] of Object.entries({ stuck, newest })) {
+    if (value === undefined) continue;
+    const clean = list(value, parseWord);
+    if (!clean) return `\`stats.${name}\` must be words like \`stats.words\``;
+    extra[name as "stuck" | "newest"] = clean;
+  }
+  if (kanji !== undefined) {
+    const clean = parseKanji(kanji);
+    if (!clean) return `\`stats.kanji\` needs \`chars\`, at most ${MAX_KANJI} kanji, and \`levels\`, a digit from 0 to 4 for each`;
+    extra.kanji = clean;
+  }
 
   return {
     reviews,
@@ -40,13 +54,24 @@ export function parseStats(data: unknown): AnkiStats | string {
     retention: { reviews: kept.reviews, passed: kept.passed },
     decks: cleanDecks,
     words: cleanWords,
+    ...extra,
   };
 }
 
+function parseKanji(value: unknown): AnkiKanji | null {
+  const { chars, levels } = fields(value);
+  if (typeof chars !== "string" || typeof levels !== "string") return null;
+  // no kanji here is outside the basic plane, so a string's length counts them.
+  if (chars.length > MAX_KANJI || chars.length !== levels.length) return null;
+  return /^[\u3400-\u4dbf\u4e00-\u9fff]*$/.test(chars) && /^[0-4]*$/.test(levels) ? { chars, levels } : null;
+}
+
 function parseDeck(value: unknown): AnkiDeck | null {
-  const { name, total, started, mature } = fields(value);
+  const { name, total, started, mature, recent } = fields(value);
   if (!text(name) || !name || !count(total) || !count(started) || !count(mature)) return null;
-  return mature <= started && started <= total ? { name, total, started, mature } : null;
+  if (mature > started || started > total) return null;
+  if (recent === undefined) return { name, total, started, mature };
+  return count(recent) && recent <= started ? { name, total, started, mature, recent } : null;
 }
 
 function parseWord(value: unknown): AnkiWord | null {

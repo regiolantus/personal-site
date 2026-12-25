@@ -82,8 +82,8 @@ describe("POST /api/anki authentication", () => {
 });
 
 describe("POST /api/anki validation", () => {
-  it("refuses a body over 64 KiB by its Content-Length", async () => {
-    const res = await push({ from: ago(0), days: [] }, TOKEN, { "Content-Length": String(64 * 1024 + 1) });
+  it("refuses a body over 128 KiB by its Content-Length", async () => {
+    const res = await push({ from: ago(0), days: [] }, TOKEN, { "Content-Length": String(128 * 1024 + 1) });
     expect(res.status).toBe(413);
     expect(await res.json()).toEqual({ error: "Body too large" });
   });

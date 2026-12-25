@@ -1,5 +1,5 @@
 ---
-// a year of listens in numbers, top artists, and month by month, for /music.
+// top artists, month by month, and a year of listens in numbers, for /music.
 // filled by src/scripts/music-stats.ts from /api/music-stats (a MusicStatsResponse);
 // it removes itself when the endpoint fails or has no listens, and a tile whose
 // number is unknown removes itself alone.
@@ -7,27 +7,10 @@ import "../styles/heatmap.css";
 import "../styles/music.css";
 import Sketch from "./Sketch.astro";
 
-// the tiles hold their place while the numbers load.
+// the numbers hold their place while the numbers load.
 const tiles = ["total", "hours", "average", "streak", "busiest", "all-time"];
 ---
 <div class="music-stats" data-music-stats="/api/music-stats" aria-busy="true">
-  <section class="ms-card ms-numbers sketch" aria-labelledby="ms-numbers-title">
-    <Sketch />
-    <h2 class="hm-status" id="ms-numbers-title">
-      <i class="fa-solid fa-chart-simple" aria-hidden="true"></i>
-      The year in numbers
-    </h2>
-    <dl class="ms-tiles">
-      {tiles.map((stat) => (
-        <div class="ms-tile" data-stat={stat}>
-          <dt class="ms-label">Loading…</dt>
-          <dd class="ms-value"></dd>
-        </div>
-      ))}
-    </dl>
-    <p class="ms-note"></p>
-  </section>
-
   <section class="ms-card ms-artists sketch" aria-labelledby="ms-artists-title">
     <Sketch />
     <div class="ms-head">
@@ -53,6 +36,23 @@ const tiles = ["total", "hours", "average", "streak", "busiest", "all-time"];
     <p class="ms-sub"></p>
     <ol class="ms-cols"></ol>
     <div class="hm-tip" aria-hidden="true" hidden></div>
+  </section>
+
+  <section class="ms-card ms-numbers sketch" aria-labelledby="ms-numbers-title">
+    <Sketch />
+    <h2 class="hm-status" id="ms-numbers-title">
+      <i class="fa-solid fa-chart-simple" aria-hidden="true"></i>
+      The year in numbers
+    </h2>
+    <dl class="ms-tiles">
+      {tiles.map((stat) => (
+        <div class="ms-tile" data-stat={stat}>
+          <dt class="ms-label">Loading…</dt>
+          <dd class="ms-value"></dd>
+        </div>
+      ))}
+    </dl>
+    <p class="ms-note"></p>
   </section>
 </div>
 

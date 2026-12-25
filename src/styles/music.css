@@ -1,5 +1,5 @@
-/* the /music stats (src/components/MusicStats.astro): headline numbers, top
-   artists, month by month. each a drawn sheet (src/styles/sketch.css) like
+/* the /music stats (src/components/MusicStats.astro): top artists, month by
+   month, a short list of numbers. each a drawn sheet (src/styles/sketch.css) like
    the heatmap cards, in petal, music's color; one hue for every bar, so length
    alone carries the number. */
 .music-stats {
@@ -20,6 +20,7 @@
 .ms-note {
   margin: 0.15rem 0 0.75rem;
   font-size: 0.95rem;
+  text-wrap: pretty;
   color: var(--ink-soft);
 }
 
@@ -32,36 +33,35 @@
   display: none;
 }
 
-/* headline numbers: plain system digits, big; the words under them in soft ink */
+/* the numbers: a short list of figures, each with its words beside it, in two
+   columns where they fit. supporting detail, so no bigger than the headings */
 .ms-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
-  gap: 0.75rem;
-  margin: 0.75rem 0 0;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 0.35rem 1.75rem;
+  margin: 0.5rem 0 0;
 }
 
 .ms-tile {
   display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  min-height: 4.2rem;
-  padding: 0.65rem 0.8rem;
-  border-radius: 6px 4px 7px 5px / 5px 7px 4px 6px;
-  background: oklch(0.31 0.035 40 / 0.05);
+  gap: 0.4rem;
+  align-items: baseline;
 }
 
 .ms-value {
   order: -1;
+  flex: none;
   margin: 0;
-  font-size: 1.65rem;
-  font-weight: 600;
-  line-height: 1.1;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.3;
   font-variant-numeric: tabular-nums;
 }
 
 .ms-label {
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   line-height: 1.3;
+  text-wrap: balance;
   color: var(--ink-soft);
 }
 
@@ -380,25 +380,34 @@
   max-width: none;
 }
 
-/* wide screens: the last.fm chart moves out of the column of cards into one
-   on the right, level with the first card, and stays in view while the page
-   scrolls, like the protein on /about. narrower screens keep it last. */
-@media (min-width: 1400px) {
+/* the album covers lead. with room for two columns they stand on the left and
+   stay in view while the cards scroll past, like the protein on /about;
+   narrower screens show them first, above the cards. */
+@media (min-width: 1000px) {
   .music-page {
     display: grid;
-    grid-template-columns: minmax(0, calc(760px + 2rem)) minmax(300px, 460px);
-    column-gap: 3rem;
-    max-width: none;
+    grid-template-columns: minmax(300px, 460fr) minmax(0, 792fr);
+    column-gap: clamp(1.5rem, 3vw, 3rem);
+    max-width: calc(460px + 3rem + 792px);
   }
 
   .music-page > * {
-    grid-column: 1;
+    grid-column: 2;
   }
 
-  /* starts on the third row (title, lede, then the stats) and spans every row
+  .music-page > :is(.page-title, .lede) {
+    grid-column: 1 / -1;
+  }
+
+  /* grid items' margins don't collapse: keep one gap between cards */
+  .music-page > :is(.music-stats, .heatmap, .ms-card.taste, .ms-card.guitar-cover) {
+    margin-bottom: 0;
+  }
+
+  /* starts on the third row (title, lede, then the cards) and spans every row
      the cards fill (well under 50), so it can travel their full height */
   .music-page > div.lfm-chart {
-    grid-column: 2;
+    grid-column: 1;
     grid-row: 3 / span 50;
     align-self: start;
     position: sticky;

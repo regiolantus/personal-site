@@ -9,5 +9,6 @@ export const nav: NavItem[] = [
   { title: "Photos", url: "/photos" },
   { title: "Ramblings", url: "/ramblings" },
   { title: "Music", url: "/music" },
+  { title: "Study", url: "/study" },
   { title: "Messages", url: "/messages" },
 ];

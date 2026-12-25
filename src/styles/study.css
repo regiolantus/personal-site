@@ -1,6 +1,6 @@
-/* the /study stats (src/components/StudyStats.astro): the /music stats' cards and
-   tiles (src/styles/music.css) in sky, study's color, plus a bar per deck and
-   the words forgotten most. */
+/* the /study stats (src/components/StudyStats.astro): the cards left, a wall of
+   kanji, words as flashcards, then a bar per deck and a list of numbers on the /music stats'
+   cards (src/styles/music.css), in sky, study's color. */
 .study-stats {
   display: grid;
   gap: 1.5rem;
@@ -93,47 +93,336 @@
   border-radius: 2px;
 }
 
-/* a forgotten word: the word and its reading, how often, then the meaning under them */
+/* the cards left in the deck i'm on: one sentence, said on the scene */
+.st-goal h2 {
+  max-width: 28ch;
+  margin: 0;
+  font-size: clamp(1.5rem, 1.2rem + 1.5vw, 2.1rem);
+  line-height: 1.2;
+}
+
+.st-goal-deck {
+  white-space: nowrap;
+}
+
+.st-goal-pace {
+  margin: 0.4rem 0 0;
+  font-size: 1.2rem;
+  text-shadow: var(--text-shadow-soft);
+}
+
+/* the kanji wall: a square each, blank until started, then deeper the better it
+   is known. ink reads on the first three shades, paper on the last. */
+.st-kanji {
+  --st-0: oklch(0.31 0.035 40 / 0.08);
+  --st-1: oklch(0.9 0.05 215);
+  --st-2: oklch(0.8 0.085 215);
+  --st-3: oklch(0.68 0.1 215);
+  --st-4: oklch(0.45 0.095 215);
+
+  container-type: inline-size;
+}
+
+.st-wall {
+  --square: 10px;
+
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--square), 1fr));
+  gap: 2px;
+}
+
+/* the reader's own japanese face: a wall this varied would pull in nearly every
+   slice of oyatsupokke, 1.9 MB. set on each square, and with two classes, to
+   win over :lang(ja) above. */
+.st-kanji .st-square {
+  font-family: system-ui, "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+  font-size: calc(var(--square) * 0.72);
+  font-size-adjust: none;
+}
+
+/* about the height it fills to, so what follows doesn't jump */
+[aria-busy="true"] .st-wall {
+  min-height: 37rem;
+}
+
+.st-square {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  line-height: 1;
+  background: var(--st-part);
+  /* too small to read: shades alone, until there is room or it is asked for */
+  color: transparent;
+}
+
+.st-kanji [data-level="0"] { --st-part: var(--st-0); }
+.st-kanji [data-level="1"] { --st-part: var(--st-1); }
+.st-kanji [data-level="2"] { --st-part: var(--st-2); }
+.st-kanji [data-level="3"] { --st-part: var(--st-3); }
+.st-kanji [data-level="4"] { --st-part: var(--st-4); }
+
+.st-wall[data-close] {
+  --square: 24px;
+}
+
+.st-wall[data-close] .st-square {
+  color: var(--ink);
+}
+
+.st-wall[data-close] .st-square[data-level="4"] {
+  color: var(--paper);
+}
+
+.st-wall-key {
+  margin-top: 0.75rem;
+}
+
+.st-wall-zoom {
+  margin-top: 0.9rem;
+}
+
+.st-wall-zoom[aria-pressed="true"] {
+  --sk-line: 2.5px;
+}
+
+@container (min-width: 620px) {
+  .st-wall,
+  .st-wall[data-close] {
+    --square: 20px;
+  }
+
+  .st-wall .st-square {
+    color: var(--ink);
+  }
+
+  .st-wall .st-square[data-level="4"] {
+    color: var(--paper);
+  }
+
+  .st-wall-zoom {
+    display: none;
+  }
+}
+
+@container (min-width: 1000px) {
+  .st-wall,
+  .st-wall[data-close] {
+    --square: 22px;
+  }
+}
+
+/* the words: flashcards laid straight on the scene, not on a
+   sheet, five across or two on a phone. */
+.st-words {
+  container-type: inline-size;
+}
+
+.st-words h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.st-words-sub {
+  max-width: 60ch;
+  margin: 0.2rem 0 1.1rem;
+  text-wrap: pretty;
+  text-shadow: var(--text-shadow-soft);
+}
+
+/* the piles, and the quiz on the first of them */
+.st-words-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem 1.5rem;
+  justify-content: space-between;
+  margin: 0 0 1.4rem;
+}
+
+.st-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+}
+
+.st-tabs button {
+  font-weight: 400;
+}
+
+.st-tabs button[aria-pressed="true"] {
+  --sk-ink: var(--sky-ink);
+  --sk-line: 3px;
+  font-weight: 700;
+}
+
+/* on the scene, so the ring is white, as on the cards */
+.st-words .ink-button:focus-visible {
+  outline-color: #fff;
+}
+
+.st-quiz {
+  display: grid;
+  gap: 1.1rem;
+  max-width: 27rem;
+}
+
+.st-words [hidden] {
+  display: none;
+}
+
+.st-quiz-at {
+  margin: 0;
+  font-size: 1.2rem;
+  text-shadow: var(--text-shadow-soft);
+}
+
+.st-quiz-at:focus {
+  outline: none;
+}
+
+.st-quiz .st-flip {
+  --word-max: 3.75rem;
+  min-height: 13rem;
+}
+
+.st-quiz .st-back .st-word-ja {
+  font-size: 1.75rem;
+}
+
+.st-quiz-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+}
+
+.st-quiz-answers button {
+  flex: 1;
+}
+
+.st-quiz-answers button:disabled {
+  color: var(--ink-soft);
+  opacity: 0.75;
+}
+
 .st-word-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.st-word {
+@container (min-width: 620px) {
+  .st-word-list {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* sizes the word on the card it holds */
+.st-word,
+.st-quiz-card {
+  container-type: inline-size;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 0.1rem 0.6rem;
-  align-items: baseline;
-  padding: 0.5rem 0.8rem;
-  border-radius: 6px 4px 7px 5px / 5px 7px 4px 6px;
-  background: oklch(0.31 0.035 40 / 0.05);
 }
 
+/* a card. both faces share its one grid cell, so it is as tall as the taller
+   one and flipping it moves nothing. */
+.st-flip {
+  display: grid;
+  width: 100%;
+  min-height: 8rem;
+  padding: 0.7rem 0.4rem;
+  border: 0;
+  background: none;
+  text-align: center;
+  touch-action: manipulation;
+}
+
+button.st-flip {
+  cursor: pointer;
+}
+
+button.st-flip:hover {
+  --sk-line: 2.5px;
+}
+
+.st-flip:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 6px;
+}
+
+.st-face {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.st-flip:not([data-flipped]) .st-back,
+.st-flip[data-flipped] .st-front {
+  visibility: hidden;
+}
+
+/* the faces trade places a third of the way through the turn, edge on
+   (TURN_MS in src/scripts/study-stats.ts) */
+@media (prefers-reduced-motion: no-preference) {
+  .st-face {
+    transition: visibility 0s 120ms;
+  }
+}
+
+/* as big as the card allows: --n is the word's length */
 .st-word-ja {
-  font-size: 1.5rem;
-  line-height: 1.3;
+  font-size: clamp(1.2rem, 56cqi / var(--n, 2), var(--word-max, 2.5rem));
+  line-height: 1.25;
 }
 
-/* full ink: the kana are too small at this size for the soft one */
+.st-back .st-word-ja {
+  font-size: 1.15rem;
+}
+
 .st-word-reading {
   font-size: 0.95rem;
 }
 
 .st-word-meaning {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  font-size: 0.95rem;
+  margin-top: 0.25rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .st-word-lapses {
-  grid-column: 3;
+  margin-top: 0.4rem;
   font-size: 0.8rem;
-  white-space: nowrap;
   color: var(--ink-soft);
+}
+
+/* the numbers: room around each, and the figures in a column of their own so
+   the words beside them line up */
+.st-numbers {
+  padding-block: 1.1rem 1.2rem;
+}
+
+.st-numbers .ms-tiles {
+  gap: 0.9rem 2rem;
+  margin-top: 1rem;
+}
+
+.st-numbers .ms-tile {
+  display: grid;
+  grid-template-columns: 5.25rem minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.st-numbers .ms-note {
+  margin-top: 1.25rem;
 }
 
 /* the page: every card one width, the heatmap's (760px inside its padding) */
@@ -146,40 +435,61 @@
   margin: 1.5rem 0;
 }
 
-/* wide screens: the words move into a second column, level with the first card */
+/* wide screens: the goal, the wall and the flashcards run the full width, and
+   the numbers move beside the decks */
 @media (min-width: 1400px) {
-  .study-page:has(.st-words) {
+  .study-page:has(.study-stats) {
     display: grid;
     grid-template-columns: minmax(0, calc(760px + 2rem)) minmax(300px, 400px);
-    /* the last row takes the words' extra height, so the cards beside them stay together */
-    grid-template-rows: repeat(5, auto) 1fr;
     column-gap: 3rem;
-    max-width: none;
+    max-width: calc(760px + 2rem + 3rem + 400px);
   }
 
-  .study-page:has(.st-words) > *,
-  .study-page .study-stats > * {
-    grid-column: 1;
+  .study-page:has(.study-stats) > * {
+    grid-column: 1 / -1;
   }
 
-  .study-page:has(.st-words) .study-stats {
+  .study-page .study-stats {
     display: contents;
   }
 
-  .study-page:has(.st-words) .study-stats > .ms-card {
-    margin: 1.5rem 0 0;
+  .study-page :is(.st-goal, .st-kanji, .st-words) {
+    grid-column: 1 / -1;
+    margin-top: 2rem;
   }
 
-  .study-page .study-stats > .st-words {
-    grid-column: 2;
-    /* from the third row (title, lede, then the cards) down */
-    grid-row: 3 / -1;
+  .study-page .st-goal {
+    grid-row: 3;
+    margin-top: 0.5rem;
+  }
+
+  .study-page .st-kanji {
+    grid-row: 4;
+  }
+
+  .study-page .st-words {
+    grid-row: 5;
+  }
+
+  .study-page .st-decks {
+    grid-area: 6 / 1;
+    margin-top: 2rem;
+  }
+
+  .study-page .st-numbers {
+    grid-area: 6 / 2 / span 2;
     align-self: start;
+    margin-top: 2rem;
+  }
+
+  .study-page:has(.study-stats) > .heatmap {
+    grid-area: 7 / 1;
   }
 }
 
 @media (forced-colors: active) {
   .st-part,
+  .st-square,
   .st-key::before {
     forced-color-adjust: none;
     border: 1px solid CanvasText;

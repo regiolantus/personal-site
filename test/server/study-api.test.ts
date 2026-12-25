@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { POST } from "../../src/pages/api/anki";
 import { ALL, GET } from "../../src/pages/api/study";
-import { MAX_STATS_ITEMS, type AnkiStats, type StudyResponse } from "../../src/types/anki";
+import { MAX_KANJI, MAX_STATS_ITEMS, type AnkiStats, type StudyResponse } from "../../src/types/anki";
 import { call, freshEnv, quietErrors } from "../helpers/api";
 import type { TestD1Database } from "../helpers/d1";
 
@@ -70,6 +70,17 @@ describe("stats in POST /api/anki", () => {
     expect((await study()).body.stats).toEqual(empty);
   });
 
+  it("keep the pace, extra word lists and kanji of newer add-ons", async () => {
+    const newer = stats({
+      decks: [{ ...stats().decks[0], recent: 210 }],
+      stuck: [{ word: "重視", reading: "じゅうし", meaning: "importance", lapses: 6 }],
+      newest: [],
+      kanji: { chars: "支給未", levels: "410" },
+    });
+    expect((await push({ stats: newer })).status).toBe(200);
+    expect((await study()).body.stats).toEqual(newer);
+  });
+
   it("keep only the fields the site knows", async () => {
     await push({ stats: { ...stats(), profile: "secret", decks: [{ ...stats().decks[0], id: 7 }] } });
     expect((await study()).body.stats).toEqual(stats());
@@ -89,6 +100,13 @@ describe("stats in POST /api/anki", () => {
     ["more started than total", stats({ decks: [{ ...deck, started: 4 }] }), "stats.decks"],
     ["more mature than started", stats({ decks: [{ ...deck, mature: 3 }] }), "stats.decks"],
     ["too many decks", stats({ decks: Array(MAX_STATS_ITEMS + 1).fill(deck) }), "stats.decks"],
+    ["more started lately than ever", stats({ decks: [{ ...deck, recent: 3 }] }), "stats.decks"],
+    ["a stuck word with no meaning", stats({ stuck: [{ ...word, meaning: undefined }] }), "stats.stuck"],
+    ["newest words that are not a list", stats({ newest: "猫" }), "stats.newest"],
+    ["a kanji with no level", stats({ kanji: { chars: "支給", levels: "4" } }), "stats.kanji"],
+    ["a level past 4", stats({ kanji: { chars: "支", levels: "5" } }), "stats.kanji"],
+    ["kanji that are not kanji", stats({ kanji: { chars: "ab", levels: "11" } }), "stats.kanji"],
+    ["too many kanji", stats({ kanji: { chars: "支".repeat(MAX_KANJI + 1), levels: "1".repeat(MAX_KANJI + 1) } }), "stats.kanji"],
     ["a word with no lapses", stats({ words: [{ ...word, lapses: undefined }] }), "stats.words"],
     ["an overlong meaning", stats({ words: [{ ...word, meaning: "x".repeat(201) }] }), "stats.words"],
   ])("are refused with 400 for %s, and nothing changes", async (_, bad, error) => {

@@ -1,12 +1,21 @@
 // fills the /study stats (src/components/StudyStats.astro) from /api/study:
-// six headline numbers, a progress bar per deck, and the most-forgotten words.
-import type { AnkiDeck, AnkiStats, AnkiWord, StudyResponse } from "../types/anki";
+// the cards left in the deck i'm on, a wall of kanji, words as flashcards
+// (study-words.ts), a progress bar per deck, and six numbers.
+import { PACE_DAYS, type AnkiDeck, type AnkiKanji, type AnkiStats, type StudyResponse } from "../types/anki";
+import { el, japanese, renderWords } from "./study-words";
 
 // every date but the push time is a calendar date; print it in utc so no zone shifts the day.
 const numFmt = new Intl.NumberFormat("en-US");
 const dayFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const monthYearFmt = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+const goalFmt = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" });
 const pushedFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
+
+const DAY_MS = 86_400_000;
+/** a finish further off than this is a guess not worth showing. */
+const MAX_GOAL_DAYS = 730;
+/** what each kanji level is called, from 0. */
+const KANJI_LEVELS = ["not started", "just started", "learning", "mature", "well known"];
 
 for (const root of document.querySelectorAll<HTMLElement>("[data-study-stats]")) {
   mount(root, root.dataset.studyStats!);
@@ -44,7 +53,9 @@ function render(root: HTMLElement, stats: AnkiStats, pushedAt: number | null): v
   root.querySelector(".ms-note")!.textContent = note.join(" · ");
 
   fill(root.querySelector<HTMLElement>(".st-decks")!, ".st-deck-list", decks.map(deckRow));
-  fill(root.querySelector<HTMLElement>(".st-words")!, ".st-word-list", stats.words.map(wordRow));
+  renderGoal(root.querySelector<HTMLElement>(".st-goal")!, decks, pushedAt);
+  renderKanji(root.querySelector<HTMLElement>(".st-kanji")!, stats.kanji);
+  renderWords(root.querySelector<HTMLElement>(".st-words")!, stats);
   root.removeAttribute("aria-busy");
 }
 
@@ -65,15 +76,82 @@ function fill(card: HTMLElement, list: string, rows: HTMLElement[]): void {
   else card.querySelector(list)!.replaceChildren(...rows);
 }
 
-/** the deck's name and share started, a bar split by how well its cards are known, and the split in numbers. */
-function deckRow({ name, total, started, mature }: AnkiDeck): HTMLElement {
+/**
+ * the cards left to start in the first deck that has any, and the month the last
+ * one gets started at the pace of the last PACE_DAYS days, rest days included.
+ * no month without a recent pace, or when it is too far off to mean much.
+ */
+function renderGoal(section: HTMLElement, decks: AnkiDeck[], pushedAt: number | null): void {
+  const deck = decks.find((d) => d.started < d.total);
+  if (!deck) {
+    section.remove();
+    return;
+  }
+  const left = deck.total - deck.started;
+  section.querySelector("h2")!.replaceChildren(
+    `${numFmt.format(left)} ${left === 1 ? "card" : "cards"} to go until I've started all of `,
+    japanese("st-goal-deck", leafName(deck))
+  );
+
+  const recent = deck.recent ?? 0;
+  const days = Math.ceil((left * PACE_DAYS) / recent);
+  if (!pushedAt || recent === 0 || days > MAX_GOAL_DAYS) return;
+  const pace = section.querySelector<HTMLElement>(".st-goal-pace")!;
+  const daily = Math.round(recent / PACE_DAYS);
+  const month = goalFmt.format(pushedAt + days * DAY_MS);
+  pace.textContent = `${daily < 1 ? "At less than one new card" : `At about ${numFmt.format(daily)} new ${daily === 1 ? "card" : "cards"}`} a day, that's around ${month}.`;
+  pace.hidden = false;
+}
+
+/** a square per kanji, shaded by how well it is known, and a key that counts each shade. */
+function renderKanji(card: HTMLElement, kanji: AnkiKanji | undefined): void {
+  if (!kanji?.chars) {
+    card.remove();
+    return;
+  }
+  const counts = KANJI_LEVELS.map(() => 0);
+  const squares = [...kanji.chars].map((char, i) => {
+    const level = Number(kanji.levels[i]);
+    counts[level]++;
+    // one not started stays blank until it is.
+    const square = el("span", "st-square", level > 0 ? char : "");
+    square.dataset.level = String(level);
+    return square;
+  });
+  const wall = card.querySelector<HTMLElement>(".st-wall")!;
+  wall.replaceChildren(...squares);
+
+  const total = squares.length;
+  card.querySelector(".ms-sub")!.textContent =
+    `I've started ${numFmt.format(total - counts[0])} of ${numFmt.format(total)}. The darker the square, the better I know it.`;
+  // best known first, like the deck bars.
+  const key = counts.map((n, level) => {
+    const entry = el("span", "st-key", `${numFmt.format(n)} ${KANJI_LEVELS[level]}`);
+    entry.dataset.level = String(level);
+    return entry;
+  });
+  card.querySelector(".st-wall-key")!.replaceChildren(...key.reverse().flatMap((entry) => [entry, " "]));
+
+  // narrow screens show the squares too small to read, until asked (src/styles/study.css).
+  const zoom = card.querySelector<HTMLButtonElement>(".st-wall-zoom")!;
+  zoom.addEventListener("click", () => {
+    zoom.setAttribute("aria-pressed", String(wall.toggleAttribute("data-close")));
+  });
+}
+
+/** "Parent::Child" reads as the child alone. */
+function leafName({ name }: AnkiDeck): string {
+  return name.split("::").at(-1)!;
+}
+
+/** the deck's name and share known well, a bar split by how well its cards are known, and the split in numbers. */
+function deckRow(deck: AnkiDeck): HTMLElement {
+  const { name, total, started, mature } = deck;
   const li = el("li", "st-deck");
-  // "Parent::Child" reads as the child alone.
-  const label = el("span", "st-deck-name", name.split("::").at(-1));
-  label.lang = "ja";
+  const label = japanese("st-deck-name", leafName(deck));
   label.title = name.replaceAll("::", " › ");
-  // rounded down, so 100% means no card is left to start.
-  const share = total > 0 ? Math.floor((started / total) * 100) : 0;
+  // rounded down, so 100% means every card is mature.
+  const share = total > 0 ? Math.floor((mature / total) * 100) : 0;
 
   const parts: [kind: string, words: string, cards: number][] = [
     ["mature", "mature", mature],
@@ -94,30 +172,8 @@ function deckRow({ name, total, started, mature }: AnkiDeck): HTMLElement {
     entry.dataset.part = kind;
     key.append(entry, " ");
   }
-  li.append(label, el("span", "st-deck-share", `${share}% started`), bar, key);
+  li.append(label, el("span", "st-deck-share", `${share}% mature`), bar, key);
   return li;
-}
-
-function wordRow({ word, reading, meaning, lapses }: AnkiWord): HTMLElement {
-  const li = el("li", "st-word");
-  const written = el("span", "st-word-ja", word);
-  written.lang = "ja";
-  li.append(written);
-  // a word in kana is its own reading.
-  if (reading && reading !== word) {
-    const kana = el("span", "st-word-reading", reading);
-    kana.lang = "ja";
-    li.append(kana);
-  }
-  li.append(el("span", "st-word-meaning", meaning), el("span", "st-word-lapses", `${numFmt.format(lapses)} ${lapses === 1 ? "time" : "times"}`));
-  return li;
-}
-
-function el(tag: string, className: string, text?: string): HTMLElement {
-  const node = document.createElement(tag);
-  node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
 }
 
 /** midnight utc of a YYYY-MM-DD date. */
