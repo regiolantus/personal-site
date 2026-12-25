@@ -8,7 +8,7 @@ TURNSTILE_SECRET=1x0000000000000000000000000000000AA
 # DISCORD_MESSAGES_WEBHOOK_URL=
 # optional: webhook in a test channel, to copy rambling comments into discord threads.
 # DISCORD_RAMBLINGS_WEBHOOK_URL=
-# optional: token the discord bot sends to POST /api/discord/comments (https://github.com/regiolantus/regiolantern).
+# optional: token the discord bot sends to POST /api/discord/comments (https://github.com/regiolantus/nekomata).
 # DISCORD_SYNC_TOKEN=
 # optional: token the anki add-on sends to POST /api/anki (https://github.com/regiolantus/anki-site-stats).
 # ANKI_TOKEN=

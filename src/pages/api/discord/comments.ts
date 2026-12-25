@@ -1,5 +1,5 @@
 // POST /api/discord/comments  what happened in the ramblings' discord threads, sent by the
-//                             bot (https://github.com/regiolantus/regiolantern) with
+//                             bot (https://github.com/regiolantus/nekomata) with
 //                             `Authorization: Bearer <DISCORD_SYNC_TOKEN>`.
 //
 // the body's `action` says what (the bot's site.py describes each):

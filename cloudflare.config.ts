@@ -32,7 +32,7 @@ export default defineConfig({
       // discord webhook in the channel ramblings are announced in: copies site comments into
       // their threads (src/server/discord-sync.ts). unset: they stay on the site.
       DISCORD_RAMBLINGS_WEBHOOK_URL: bindings.secret(),
-      // bearer token the discord bot (https://github.com/regiolantus/regiolantern) sends to
+      // bearer token the discord bot (https://github.com/regiolantus/nekomata) sends to
       // POST /api/discord/comments. unset: the route refuses everything.
       DISCORD_SYNC_TOKEN: bindings.secret(),
       // bearer token the anki add-on (https://github.com/regiolantus/anki-site-stats) sends to POST /api/anki.
