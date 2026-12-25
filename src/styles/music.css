@@ -34,23 +34,33 @@
 }
 
 /* the numbers: a short list of figures, each with its words beside it, in two
-   columns where they fit. supporting detail, so no bigger than the headings */
+   columns where they fit. supporting detail, so no bigger than the headings.
+   room around each, and the figures in a column of their own (--ms-figure, wide
+   enough for the longest) so the words beside them line up. /study's too. */
+:is(.ms-numbers, .st-numbers) {
+  padding-block: 1.1rem 1.2rem;
+}
+
+:is(.ms-numbers, .st-numbers) .ms-note {
+  margin-top: 1.25rem;
+}
+
 .ms-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
-  gap: 0.35rem 1.75rem;
-  margin: 0.5rem 0 0;
+  gap: 0.9rem 2rem;
+  margin: 1rem 0 0;
 }
 
 .ms-tile {
-  display: flex;
-  gap: 0.4rem;
+  display: grid;
+  grid-template-columns: var(--ms-figure, 6.25rem) minmax(0, 1fr);
+  gap: 0.75rem;
   align-items: baseline;
 }
 
 .ms-value {
   order: -1;
-  flex: none;
   margin: 0;
   font-size: 1.2rem;
   font-weight: 700;
