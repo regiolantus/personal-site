@@ -1,6 +1,6 @@
 // keeps each rambling's comments and its discord thread the same.
 //
-// discord to site: the bot (https://github.com/regiolantus/regiolantern) reports what
+// discord to site: the bot (https://github.com/regiolantus/nekomata) reports what
 // happens in the threads through /api/discord/comments, which calls the functions here.
 // site to discord: flushToDiscord() posts site comments into the threads through
 // DISCORD_RAMBLINGS_WEBHOOK_URL, and takes down copies of ones that were hidden.

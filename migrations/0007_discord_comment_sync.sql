@@ -1,5 +1,5 @@
 -- ramblings' comments and their discord threads kept in sync
--- (src/server/discord-sync.ts, with the bot at https://github.com/regiolantus/regiolantern).
+-- (src/server/discord-sync.ts, with the bot at https://github.com/regiolantus/nekomata).
 
 -- the thread each rambling has, as the bot registered it.
 CREATE TABLE IF NOT EXISTS rambling_threads (
