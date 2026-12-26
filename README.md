@@ -25,7 +25,7 @@ and optionally send discord notifications via webhook
 | `src/scripts/`, `src/styles/` | browser ts and css, bundled by astro |
 | `public/` | static files (images, weekly last.fm chart) |
 | `scripts/announce-ramblings.ts` | posts new ramblings to discord after each deploy; the `announced_ramblings` table keeps it to once per post |
-| `scripts/slice-font.py` | cuts the japanese font into the small woff2 files in `public/assets/fonts/oyatsupokke/`, and writes `src/styles/oyatsupokke.css` (python; only needed when the font changes) |
+| `scripts/slice-font.py` | cuts the japanese and chinese fonts into the small woff2 files in `public/assets/fonts/oyatsupokke/` and `lemi-xiaoyu/`, and writes `src/styles/oyatsupokke.css` and `lemi-xiaoyu.css` (python; only needed when a font changes) |
 | `migrations/` | D1 schema migrations |
 | `cloudflare.config.ts` | worker config: name, D1 binding, secrets |
 
