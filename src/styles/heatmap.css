@@ -252,6 +252,7 @@ a.hm-total:hover {
   z-index: 1;
   /* sits above the hovered cell; the script sets left and top */
   transform: translate(-50%, calc(-100% - 6px));
+  width: max-content;
   padding: 0.3rem 0.5rem;
   font-size: 0.75rem;
   white-space: nowrap;
@@ -264,6 +265,62 @@ a.hm-total:hover {
 
 .hm-tip[hidden] {
   display: none;
+}
+
+/* no room above the cell in the window */
+.hm-tip[data-below] {
+  transform: translate(-50%, 6px);
+}
+
+/* a sheet is its own stacking context (src/styles/sketch.css): lift it while its
+   tip shows, or whatever follows the sheet draws over a tip hanging out of it */
+.sketch:has(.hm-tip:not([hidden])) {
+  z-index: 1;
+}
+
+/* what the day was spent on: a small cover beside each title */
+.hm-items {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.3rem 0 0.15rem;
+}
+
+.hm-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* sized before it loads, so the tip never jumps; the tint shows until then,
+   and stays when there is no cover */
+.hm-item-cover {
+  flex: none;
+  width: 50px;
+  height: 71px;
+  border-radius: 3px;
+  object-fit: cover;
+  background: oklch(0.94 0.05 90 / 0.15);
+}
+
+.hm-item-words {
+  max-width: 11rem;
+  white-space: normal;
+}
+
+.hm-item-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.hm-item-note {
+  opacity: 0.8;
 }
 
 @media (forced-colors: active) {
