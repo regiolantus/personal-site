@@ -1,6 +1,6 @@
 // fills every Heatmap card (src/components/Heatmap.astro) from its endpoint:
 // a week-per-column heatmap of the last year, with a tooltip per day.
-import type { HeatmapDay, HeatmapItem, HeatmapResponse } from "../types/heatmap";
+import type { HeatmapDay, HeatmapResponse } from "../types/heatmap";
 import { bindTips } from "./tip";
 import { armReveal, playRevealOnView } from "./reveal";
 
@@ -8,7 +8,7 @@ import { armReveal, playRevealOnView } from "./reveal";
 const MIN_LABEL_GAP = 3;
 /** columns a month label may run across. */
 const MONTH_SPAN = 4;
-/** covers a day's tooltip shows before it only counts the rest. */
+/** items a day's tooltip shows before it only counts the rest. */
 const MAX_ITEMS = 3;
 
 // calendar dates carry no time; read and print them in utc so no zone shifts the day.
@@ -33,6 +33,12 @@ const SOURCES: Record<string, () => Promise<HeatmapResponse>> = {
   anilist: () => import("./anilist-year").then((m) => m.anilistYear()).then((year) => year.heatmap),
 };
 
+/** what a card's tooltips say beyond the counts, by day, when it takes a source of its own: asked for
+    only once a visitor points at the card. */
+const DETAILS: Record<string, () => Promise<Map<string, Partial<HeatmapDay>>>> = {
+  "/api/github-activity": () => import("./github-commits").then((m) => m.projectsByDay()),
+};
+
 for (const root of document.querySelectorAll<HTMLElement>("[data-heatmap]")) {
   mount(root, root.dataset.heatmap!, root.dataset.unit ?? "event");
 }
@@ -45,8 +51,8 @@ function mount(root: HTMLElement, endpoint: string, unit: string): void {
   const grid = $<HTMLElement>(".hm-grid");
   const summary = $<HTMLElement>(".hm-summary");
   const tip = $<HTMLElement>(".hm-tip");
-  /** what each day with items was spent on, for its tooltip. */
-  const itemsOf = new WeakMap<HTMLElement, HeatmapItem[]>();
+  /** the day behind each cell, for its tooltip. */
+  const dayOf = new WeakMap<Element, HeatmapDay>();
   const units = (n: number) => `${n.toLocaleString("en-US")} ${unit}${n === 1 ? "" : "s"}`;
 
   function render(data: HeatmapResponse): void {
@@ -78,7 +84,7 @@ function mount(root: HTMLElement, endpoint: string, unit: string): void {
       cell.style.setProperty("--c", String(week));
       cell.dataset.level = String(day.level);
       cell.dataset.tip = describe(day);
-      if (day.items?.length) itemsOf.set(cell, day.items);
+      dayOf.set(cell, day);
       frag.append(cell);
     });
     armReveal(root);
@@ -98,7 +104,8 @@ function mount(root: HTMLElement, endpoint: string, unit: string): void {
     // a day can have an item and no count: a movie, say. the item tells it.
     if (day.count === 0) return day.items?.length ? when : `No ${unit}s on ${when}`;
     const time = day.minutes ? ` · ${formatMinutes(day.minutes)}` : "";
-    return `${units(day.count)}${time} on ${when}`;
+    const note = day.note ? ` · ${day.note}` : "";
+    return `${units(day.count)}${time}${note} on ${when}`;
   }
 
   /** "Active on 20 days · Busiest: 5 on Mar 3". */
@@ -110,16 +117,29 @@ function mount(root: HTMLElement, endpoint: string, unit: string): void {
     return `Active on ${active.length} day${active.length === 1 ? "" : "s"} · Busiest: ${best.count.toLocaleString("en-US")} on ${bestDay}`;
   }
 
-  bindTips(root, tip, grid, (cell) => {
-    const items = itemsOf.get(cell);
-    return items ? drawItems(items) : null;
+  const redrawTip = bindTips(root, tip, grid, (cell) => {
+    const day = dayOf.get(cell);
+    return day?.items?.length ? drawItems(day) : null;
   });
   scroll.addEventListener("scroll", () => (tip.hidden = true), { passive: true });
+
+  function addDetails(days: HeatmapDay[], load: () => Promise<Map<string, Partial<HeatmapDay>>>): void {
+    load()
+      .then((details) => {
+        // a day the counts don't have yet still reads "No contributions": say nothing more there.
+        for (const day of days) if (day.count > 0) Object.assign(day, details.get(day.date));
+        redrawTip();
+      })
+      // the counts are still true without them.
+      .catch(() => {});
+  }
 
   (SOURCES[endpoint] ?? (() => fromRoute(endpoint)))()
     .then((data) => {
       if (!data.days?.length) throw new Error(data.error ?? "no days");
       render(data);
+      const details = DETAILS[endpoint];
+      if (details) root.addEventListener("pointerover", () => addDetails(data.days, details), { once: true });
     })
     .catch(() => root.remove());
 }
@@ -137,23 +157,31 @@ function el(tag: string, className: string, text: string, col: number, row: numb
   return node;
 }
 
-/** a day's items for its tooltip: cover, title and note, a row each. */
-function drawItems(items: HeatmapItem[]): HTMLElement {
+/** a day's items for its tooltip, a row each: title and notes, beside a cover for items that can have one. */
+function drawItems({ items = [], about, inline = false, more = 0 }: HeatmapDay): HTMLElement {
   const list = make("div", "hm-items");
-  for (const { title, image, note } of items.slice(0, MAX_ITEMS)) {
+  list.toggleAttribute("data-inline", inline);
+  if (about) list.append(make("div", "hm-item-note", about));
+  for (const { title, image, note, lang } of items.slice(0, MAX_ITEMS)) {
     const row = make("div", "hm-item");
-    const cover = make(image ? "img" : "span", "hm-item-cover");
-    if (image) {
-      (cover as HTMLImageElement).alt = "";
-      (cover as HTMLImageElement).src = image;
+    if (image !== undefined) {
+      const cover = make(image ? "img" : "span", "hm-item-cover");
+      if (image) {
+        (cover as HTMLImageElement).alt = "";
+        (cover as HTMLImageElement).src = image;
+      }
+      row.append(cover);
     }
     const words = make("div", "hm-item-words");
-    words.append(make("div", "hm-item-title", title));
-    if (note) words.append(make("div", "hm-item-note", note));
-    row.append(cover, words);
+    const name = make("div", "hm-item-title", title);
+    if (lang) name.lang = lang;
+    words.append(name);
+    for (const line of [note ?? []].flat()) words.append(make("div", "hm-item-note", line));
+    row.append(words);
     list.append(row);
   }
-  if (items.length > MAX_ITEMS) list.append(make("div", "hm-item-note", `and ${items.length - MAX_ITEMS} more`));
+  const rest = Math.max(0, items.length - MAX_ITEMS) + more;
+  if (rest > 0) list.append(make("div", "hm-item-note", `and ${rest} more`));
   return list;
 }
 

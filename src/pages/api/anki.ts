@@ -5,9 +5,9 @@
 // rendered on demand; DB and ANKI_TOKEN come from cloudflare.config.ts.
 import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";
-import { MAX_PUSH_DAYS, type AnkiDay, type AnkiPush } from "../../types/anki";
+import { MAX_DAY_WORDS, MAX_PUSH_DAYS, type AnkiDay, type AnkiPush } from "../../types/anki";
 import type { HeatmapDay, HeatmapResponse } from "../../types/heatmap";
-import { count, isoDay, parseStats, validDate } from "../../server/anki-stats";
+import { count, isoDay, parseDayWords, parseStats, validDate } from "../../server/anki-stats";
 import { bearerMatches } from "../../server/bearer";
 import { logError } from "../../server/log";
 
@@ -16,20 +16,31 @@ export const prerender = false;
 const DAY_MS = 86_400_000;
 /** days the heatmap shows, ending at the newest day. */
 const WINDOW_DAYS = 365;
-/** a push larger than this is refused unread. */
-const MAX_BODY_BYTES = 128 * 1024;
+/** a push larger than this is refused unread. a full one, words on every day, stays under it. */
+const MAX_BODY_BYTES = 1024 * 1024;
+
+/** a row of anki_reviews: the words are stored as json. */
+interface DayRow {
+  date: string;
+  reviews: number;
+  seconds: number;
+  remembered: number | null;
+  started: string | null;
+  missed: string | null;
+}
 
 export const GET: APIRoute = async () => {
   try {
     // the newest day is anki's today, which may run a day ahead of utc.
     const since = isoDay(Date.now() - (WINDOW_DAYS + 1) * DAY_MS);
     const { results } = await env.DB.prepare(
-      `SELECT date, reviews, seconds FROM anki_reviews WHERE date >= ? ORDER BY date`
+      `SELECT date, reviews, seconds, remembered, started, missed
+         FROM anki_reviews WHERE date >= ? ORDER BY date`
     )
       .bind(since)
-      .all<AnkiDay>();
+      .all<DayRow>();
 
-    const body = heatmap(results);
+    const body = heatmap(results.map(toDay));
     // the card hides itself when empty; never let a browser keep that answer,
     // or the first push stays invisible there until it expires. a push should
     // show within a minute.
@@ -66,10 +77,14 @@ export const POST: APIRoute = async ({ request }) => {
     const writes = [
       env.DB.prepare(`DELETE FROM anki_reviews WHERE date >= ?`).bind(push.from),
       env.DB.prepare(
-        `INSERT INTO anki_reviews (date, reviews, seconds)
+        // an object or list comes out of json_extract as json, a missing field as null.
+        `INSERT INTO anki_reviews (date, reviews, seconds, remembered, started, missed)
          SELECT json_extract(value, '$.date'),
                 json_extract(value, '$.reviews'),
-                json_extract(value, '$.seconds')
+                json_extract(value, '$.seconds'),
+                json_extract(value, '$.remembered'),
+                json_extract(value, '$.started'),
+                json_extract(value, '$.missed')
            FROM json_each(?)`
       ).bind(JSON.stringify(push.days)),
     ];
@@ -112,12 +127,44 @@ function parsePush(data: unknown): AnkiPush | string {
     if (!count(reviews) || !count(seconds)) {
       return "`reviews` and `seconds` must be whole numbers from 0";
     }
+    const words = parseDayWords(day);
+    if (!words) {
+      return `a day's \`remembered\` must be a percentage, \`started\` a \`count\` and up to ${MAX_DAY_WORDS} \`words\`, and \`missed\` up to ${MAX_DAY_WORDS} words with \`times\``;
+    }
     seen.add(date);
-    if (reviews > 0) clean.push({ date, reviews, seconds });
+    if (reviews > 0) clean.push({ date, reviews, seconds, ...words });
   }
   if (stats === undefined) return { from, days: clean };
   const parsed = parseStats(stats);
   return typeof parsed === "string" ? parsed : { from, days: clean, stats: parsed };
+}
+
+function toDay({ date, reviews, seconds, remembered, started, missed }: DayRow): AnkiDay {
+  return {
+    date,
+    reviews,
+    seconds,
+    ...(remembered !== null && { remembered }),
+    ...(started && { started: JSON.parse(started) }),
+    ...(missed && { missed: JSON.parse(missed) }),
+  };
+}
+
+/** a day's tooltip: the percentage remembered, and its new words, or on a day without any the ones that slipped. */
+function details({ remembered, started, missed }: AnkiDay): Partial<HeatmapDay> {
+  const note = remembered === undefined ? {} : { note: `${remembered}% remembered` };
+  if (started) {
+    const items = started.words.map(({ word, meaning }) => ({ title: word, note: meaning, lang: "ja" }));
+    return { ...note, about: "New words", inline: true, items, more: started.count - items.length };
+  }
+  if (missed) {
+    const items = missed.map(({ word, meaning, times }) => {
+      const slips = times === 1 ? "missed once" : `missed ${times} times`;
+      return { title: word, note: meaning ? `${meaning} · ${slips}` : slips, lang: "ja" };
+    });
+    return { ...note, about: "Words that tripped me up", inline: true, items };
+  }
+  return note;
 }
 
 /** every day of the window, oldest first, with levels and a streak; empty before the first push. */
@@ -138,6 +185,7 @@ function heatmap(rows: AnkiDay[]): HeatmapResponse {
       count,
       level: count === 0 ? 0 : 1 + thresholds.filter((t) => count > t).length,
       minutes: row ? Math.round(row.seconds / 60) : 0,
+      ...(row && details(row)),
     });
   }
 

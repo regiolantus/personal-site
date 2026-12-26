@@ -19,12 +19,17 @@ export function showTip(root: HTMLElement, tip: HTMLElement, cell: HTMLElement, 
   tip.style.top = `${(below ? at.bottom : at.top) - box.top}px`;
 }
 
-/** shows the tip for whichever cell inside `area` the pointer is over, with `extra(cell)` under its text. */
-export function bindTips(root: HTMLElement, tip: HTMLElement, area: HTMLElement, extra?: (cell: HTMLElement) => Node | null): void {
+/** shows the tip for whichever cell inside `area` the pointer is over, with `extra(cell)` under its text.
+    returns a function that draws the open tip again, for when `extra` has more to say. */
+export function bindTips(root: HTMLElement, tip: HTMLElement, area: HTMLElement, extra?: (cell: HTMLElement) => Node | null): () => void {
+  let over: HTMLElement | null = null;
   area.addEventListener("pointerover", (e) => {
-    const cell = (e.target as Element).closest<HTMLElement>(".hm-cell[data-tip]");
-    if (cell) showTip(root, tip, cell, undefined, extra?.(cell));
+    over = (e.target as Element).closest<HTMLElement>(".hm-cell[data-tip]");
+    if (over) showTip(root, tip, over, undefined, extra?.(over));
     else tip.hidden = true;
   });
   area.addEventListener("pointerleave", () => (tip.hidden = true));
+  return () => {
+    if (over && !tip.hidden) showTip(root, tip, over, undefined, extra?.(over));
+  };
 }

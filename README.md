@@ -18,6 +18,7 @@ and optionally send discord notifications via webhook
 | `src/pages/api/discord/comments.ts` | keeps ramblings' comments and their discord threads in sync (POST from the [discord bot](https://github.com/regiolantus/nekomata), `DISCORD_SYNC_TOKEN`); the work is in `src/server/discord-sync.ts` |
 | `src/pages/api/anki.ts` | anki review heatmap (GET), pushes from the [anki add-on](https://github.com/regiolantus/anki-site-stats) (POST, `ANKI_TOKEN`) |
 | `src/pages/api/study.ts` | the numbers, deck progress and most-forgotten words on `/study` (GET), from the same pushes. which decks and words are sent is set in the add-on's config |
+| `src/scripts/github-commits.ts` | the projects in the "code i pushed" tooltips, searched in the browser on hover from github's public api (no key); only repos under `regiolantus` |
 | `src/scripts/anilist-year.ts` | anilist heatmap and latest update card, loaded in the browser from the public graphql api (no key); anilist blocks requests from cloudflare workers |
 | `src/server/` | worker-only code (discord notifications, automod in `moderation.ts`, owner sign-in in `owner.ts`) |
 | `src/layouts/`, `src/components/` | page shell, sidebar, socials, comments section |

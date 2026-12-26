@@ -11,14 +11,24 @@ export interface HeatmapDay {
   minutes?: number;
   /** what the day was spent on, shown with its cover in the tooltip, when the source tracks it. */
   items?: HeatmapItem[];
+  /** a line over the items, saying what they are. */
+  about?: string;
+  /** put each note beside its title, as with a word and its meaning, not under it. */
+  inline?: boolean;
+  /** items the day had beyond the ones in `items`. */
+  more?: number;
+  /** a short extra for the tooltip's first line, e.g. "84% remembered". */
+  note?: string;
 }
 
 export interface HeatmapItem {
   title: string;
-  /** a small https cover, or null when there is none. */
-  image: string | null;
-  /** a short line under the title, e.g. "3 episodes · Finished". */
-  note?: string;
+  /** a small https cover, or null when there is none; left out by items that never have one, like words. */
+  image?: string | null;
+  /** a short line under the title, e.g. "3 episodes · Finished"; several take a line each. */
+  note?: string | string[];
+  /** the title's language, when it isn't english. */
+  lang?: string;
 }
 
 export interface HeatmapResponse {

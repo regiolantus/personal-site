@@ -2,7 +2,7 @@
 // and the heatmap the home page reads back (levels, window, streak, totals).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ALL, GET, POST } from "../../src/pages/api/anki";
-import { MAX_PUSH_DAYS, type AnkiDay } from "../../src/types/anki";
+import { MAX_DAY_WORDS, MAX_PUSH_DAYS, type AnkiDay } from "../../src/types/anki";
 import type { HeatmapResponse } from "../../src/types/heatmap";
 import { call, freshEnv, quietErrors } from "../helpers/api";
 import { env } from "../helpers/cloudflare-workers";
@@ -82,8 +82,8 @@ describe("POST /api/anki authentication", () => {
 });
 
 describe("POST /api/anki validation", () => {
-  it("refuses a body over 128 KiB by its Content-Length", async () => {
-    const res = await push({ from: ago(0), days: [] }, TOKEN, { "Content-Length": String(128 * 1024 + 1) });
+  it("refuses a body over 1 MiB by its Content-Length", async () => {
+    const res = await push({ from: ago(0), days: [] }, TOKEN, { "Content-Length": String(1024 * 1024 + 1) });
     expect(res.status).toBe(413);
     expect(await res.json()).toEqual({ error: "Body too large" });
   });
@@ -106,11 +106,27 @@ describe("POST /api/anki validation", () => {
     ["numeric strings", { from: ago(3), days: [{ date: ago(1), reviews: "5", seconds: 10 }] }, "`reviews` and `seconds` must be whole numbers from 0"],
     ["missing seconds", { from: ago(3), days: [{ date: ago(1), reviews: 5 }] }, "`reviews` and `seconds` must be whole numbers from 0"],
   ])("refuses %s with 400 and changes nothing", async (_, body, error) => {
-    db.sqlite.exec(`INSERT INTO anki_reviews VALUES ('${ago(2)}', 9, 99)`);
+    db.sqlite.exec(`INSERT INTO anki_reviews (date, reviews, seconds) VALUES ('${ago(2)}', 9, 99)`);
     const res = await push(body);
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error });
     expect(stored()).toEqual([{ date: ago(2), reviews: 9, seconds: 99 }]);
+  });
+
+  it.each<[string, Record<string, unknown>]>([
+    ["a percentage over 100", { remembered: 101 }],
+    ["a fractional percentage", { remembered: 84.5 }],
+    ["new words without a count", { started: { words: [{ word: "爆発", meaning: "explosion" }] } }],
+    ["fewer new words than are listed", { started: { count: 0, words: [{ word: "爆発", meaning: "explosion" }] } }],
+    ["new words with none listed", { started: { count: 2, words: [] } }],
+    ["more words than a day may carry", { missed: Array(MAX_DAY_WORDS + 1).fill({ word: "支給", meaning: "payment", times: 1 }) }],
+    ["a blank word", { missed: [{ word: "", meaning: "payment", times: 1 }] }],
+    ["a missed word never missed", { missed: [{ word: "支給", meaning: "payment", times: 0 }] }],
+  ])("refuses a day with %s", async (_, extra) => {
+    const res = await push({ from: ago(1), days: [{ date: ago(0), reviews: 1, seconds: 1, ...extra }] });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: string }).error).toMatch(/^a day's `remembered` must be/);
+    expect(stored()).toEqual([]);
   });
 
   it("refuses more than MAX_PUSH_DAYS days", async () => {
@@ -281,6 +297,48 @@ describe("GET /api/anki heatmap", () => {
     const { body } = await heatmap();
     expect(body.days.at(-1)).toMatchObject({ date: ago(-1), count: 3 });
     expect(body.days[0].date).toBe(ago(363));
+  });
+
+  describe("a day's tooltip", () => {
+    async function dayWith(extra: Partial<AnkiDay>) {
+      await push({ from: ago(0), days: [{ date: ago(0), reviews: 9, seconds: 60, ...extra }] });
+      const { count, level, date, minutes, ...rest } = (await heatmap()).body.days.at(-1)!;
+      return rest;
+    }
+
+    it("has the percentage and the new words, counting the ones not listed", async () => {
+      const words = [{ word: "爆発", meaning: "explosion" }, { word: "拍手", meaning: "clapping hands" }];
+      expect(await dayWith({ remembered: 84, started: { count: 24, words } })).toEqual({
+        note: "84% remembered",
+        about: "New words",
+        inline: true,
+        items: [
+          { title: "爆発", note: "explosion", lang: "ja" },
+          { title: "拍手", note: "clapping hands", lang: "ja" },
+        ],
+        more: 22,
+      });
+    });
+
+    it("has the words that slipped on a day without new ones", async () => {
+      const missed = [
+        { word: "支給", meaning: "payment", times: 4 },
+        { word: "解決", meaning: "", times: 1 },
+      ];
+      expect(await dayWith({ remembered: 0, missed })).toEqual({
+        note: "0% remembered",
+        about: "Words that tripped me up",
+        inline: true,
+        items: [
+          { title: "支給", note: "payment · missed 4 times", lang: "ja" },
+          { title: "解決", note: "missed once", lang: "ja" },
+        ],
+      });
+    });
+
+    it("has only the counts from an add-on that sends no more", async () => {
+      expect(await dayWith({})).toEqual({});
+    });
   });
 
   describe("highlights", () => {
