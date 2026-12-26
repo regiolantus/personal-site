@@ -253,9 +253,11 @@ a.hm-total:hover {
   /* sits above the hovered cell; the script sets left and top */
   transform: translate(-50%, calc(-100% - 6px));
   width: max-content;
+  /* showTip keeps it 4px inside the card; on phones long text wraps to fit */
+  box-sizing: border-box;
+  max-width: calc(100% - 8px);
   padding: 0.3rem 0.5rem;
   font-size: 0.75rem;
-  white-space: nowrap;
   color: #fff;
   background: var(--panel-popover);
   border: 1px solid var(--panel-line);
@@ -315,12 +317,58 @@ a.hm-total:hover {
   overflow: hidden;
   font-size: 1rem;
   font-weight: 700;
-  line-height: 1.15;
+  /* the clamp cuts whatever leaves the line: any tighter and kanji lose their
+     tops, and g and y their tails. the clamped notes below need the same */
+  line-height: 1.5;
   text-wrap: balance;
 }
 
 .hm-item-note {
   opacity: 0.8;
+}
+
+/* no cover beside it: room for a project's name and a sentence or a few on what changed */
+.hm-items:not([data-inline]) .hm-item-words:only-child {
+  max-width: 18rem;
+}
+
+.hm-items:not([data-inline]) .hm-item-words:only-child .hm-item-title {
+  overflow-wrap: anywhere;
+}
+
+/* each sentence sits closer to itself than to the next */
+.hm-items:not([data-inline]) .hm-item-words:only-child .hm-item-note {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.hm-items:not([data-inline]) .hm-item-words:only-child .hm-item-note + .hm-item-note {
+  margin-top: 0.3rem;
+}
+
+/* a word and its meaning on one line, meanings lined up */
+.hm-items[data-inline] {
+  grid-template-columns: max-content auto;
+  justify-content: start;
+  gap: 0.25rem 0.75rem;
+}
+
+.hm-items[data-inline] > .hm-item-note {
+  grid-column: 1 / -1;
+}
+
+.hm-items[data-inline] :is(.hm-item, .hm-item-words) {
+  display: contents;
+}
+
+.hm-items[data-inline] .hm-item :is(.hm-item-title, .hm-item-note) {
+  align-self: center;
+  max-width: 16rem;
 }
 
 @media (forced-colors: active) {

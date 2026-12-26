@@ -178,6 +178,23 @@ describe("tooltip", () => {
     expect(titles()).toEqual(["Show 6"]);
   });
 
+  it("lists words without covers, and counts the ones left out", async () => {
+    const days = makeDays("2026-06-14", 1, () => 2);
+    Object.assign(days[0], {
+      note: "84% remembered",
+      about: "New words",
+      items: [{ title: "爆発", note: "explosion", lang: "ja" }],
+      more: 22,
+    });
+    await mountAnki({ days, total: 2 });
+    const tip = $(".hm-tip", card()!);
+    cells()[0].dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    expect(tip.firstChild!.textContent).toBe("2 reviews · 84% remembered on Sun, Jun 14, 2026");
+    expect([...tip.querySelectorAll(".hm-item-note")].map((n) => n.textContent)).toEqual(["New words", "explosion", "and 22 more"]);
+    expect($<HTMLElement>(".hm-item-title", tip).lang).toBe("ja");
+    expect(tip.querySelector(".hm-item-cover")).toBeNull();
+  });
+
   it("hides when hovering the grid between cells", async () => {
     await mountAnki({ days: makeDays("2026-06-14", 3, () => 2), total: 6 });
     const tip = $(".hm-tip", card()!);
@@ -228,6 +245,55 @@ it("keeps one card when the other fails", async () => {
   await runScript(load);
   expect(card()).not.toBeNull();
   expect(document.querySelector("[data-heatmap='/api/github-activity']")).toBeNull();
+});
+
+describe("the projects behind a day", () => {
+  const SEARCH = "https://api.github.com/search/commits";
+  const commit = (date: string, repo: string, message: string, owner = "regiolantus") => ({
+    commit: { message, author: { date } },
+    repository: { name: repo, owner: { login: owner } },
+  });
+  const github = () => $("[data-heatmap='/api/github-activity']");
+  const searches = () => net.requests.filter((r) => r.url.startsWith(SEARCH));
+  const tip = () => $<HTMLElement>(".hm-tip", github());
+  const hover = (i: number) =>
+    github().querySelectorAll(".hm-grid .hm-cell")[i].dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+
+  async function mountGithub(commits: Response) {
+    mountFixture("github-heatmap");
+    serve("/api/github-activity", { days: makeDays("2026-06-14", 3, (i) => (i === 2 ? 0 : 2)), total: 4 });
+    net.on((u) => u.href.startsWith(SEARCH), commits);
+    await runScript(load);
+  }
+
+  it("asks github only once the card is pointed at, and fills the open tooltip in", async () => {
+    await mountGithub(json({ items: [
+      commit("2026-06-14T23:30:00.000-04:00", "nekomata", "add reminders\n\nmore about it"),
+      commit("2026-06-16T10:00:00.000-04:00", "nekomata", "too new for the calendar"),
+    ] }));
+    expect(searches()).toHaveLength(0);
+
+    hover(0);
+    expect(tip().textContent).toBe("2 contributions on Sun, Jun 14, 2026");
+    await vi.waitFor(() => expect(tip().querySelector(".hm-item-title")?.textContent).toBe("nekomata"));
+    expect($(".hm-item-note", tip()).textContent).toBe("add reminders");
+
+    // no commits, then no count: only the text.
+    hover(1);
+    expect(tip().children).toHaveLength(0);
+    hover(2);
+    expect(tip().textContent).toBe("No contributions on Tue, Jun 16, 2026");
+    expect(searches()).toHaveLength(1);
+  });
+
+  it("keeps the counts when github refuses", async () => {
+    await mountGithub(json({ message: "API rate limit exceeded" }, 403));
+    hover(0);
+    await vi.waitFor(() => expect(searches()).toHaveLength(1));
+    await flush();
+    expect(tip().hidden).toBe(false);
+    expect(tip().textContent).toBe("2 contributions on Sun, Jun 14, 2026");
+  });
 });
 
 describe("anki push to card, end to end", () => {

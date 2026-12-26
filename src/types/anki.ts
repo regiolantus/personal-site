@@ -5,6 +5,29 @@ export interface AnkiDay {
   date: string;
   reviews: number;
   seconds: number;
+  /** percent of the cards due that day that were remembered. this and what follows is left out by older add-ons. */
+  remembered?: number;
+  /** left out when the day had no new words. */
+  started?: AnkiStarted;
+  /** the words forgotten most that day, most first; only on days with no new words. */
+  missed?: AnkiMissed[];
+}
+
+/** a day's new words: how many, and the first few. */
+export interface AnkiStarted {
+  count: number;
+  words: AnkiDayWord[];
+}
+
+export interface AnkiDayWord {
+  word: string;
+  /** may be empty. */
+  meaning: string;
+}
+
+export interface AnkiMissed extends AnkiDayWord {
+  /** times answered "Again" that day. */
+  times: number;
 }
 
 export interface AnkiPush {
@@ -77,6 +100,8 @@ export interface StudyResponse {
 
 /** most days one push may carry. */
 export const MAX_PUSH_DAYS = 800;
+/** most words each of its days may carry; the tooltip shows as many. */
+export const MAX_DAY_WORDS = 3;
 /** most decks, and most words, its stats may carry. */
 export const MAX_STATS_ITEMS = 50;
 /** most kanji they may carry; japanese has 2136 in everyday use. */

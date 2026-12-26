@@ -1,6 +1,6 @@
-// checks what the anki add-on pushes to POST /api/anki: the stats snapshot, and
-// the dates and counts it shares with the days.
-import { MAX_KANJI, MAX_STATS_ITEMS, type AnkiDeck, type AnkiKanji, type AnkiStats, type AnkiWord } from "../types/anki";
+// checks what the anki add-on pushes to POST /api/anki: the stats snapshot, each day's
+// words, and the dates and counts they share.
+import { MAX_DAY_WORDS, MAX_KANJI, MAX_STATS_ITEMS, type AnkiDay, type AnkiDayWord, type AnkiDeck, type AnkiKanji, type AnkiMissed, type AnkiStats, type AnkiWord } from "../types/anki";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** longest deck name or word field kept; the add-on cuts words at 100. */
@@ -58,6 +58,39 @@ export function parseStats(data: unknown): AnkiStats | string {
   };
 }
 
+/** what a day says besides its counts, with only the fields sent; null when refused. */
+export function parseDayWords(day: unknown): Pick<AnkiDay, "remembered" | "started" | "missed"> | null {
+  const { remembered, started, missed } = fields(day);
+  const clean: ReturnType<typeof parseDayWords> = {};
+  if (remembered !== undefined) {
+    if (!count(remembered) || remembered > 100) return null;
+    clean.remembered = remembered;
+  }
+  if (started !== undefined) {
+    const { count: total, words } = fields(started);
+    const kept = list(words, parseDayWord, MAX_DAY_WORDS);
+    if (!kept?.length || !count(total) || total < kept.length) return null;
+    clean.started = { count: total, words: kept };
+  }
+  if (missed !== undefined) {
+    const kept = list(missed, parseMissed, MAX_DAY_WORDS);
+    if (!kept?.length) return null;
+    clean.missed = kept;
+  }
+  return clean;
+}
+
+function parseDayWord(value: unknown): AnkiDayWord | null {
+  const { word, meaning } = fields(value);
+  return text(word) && word && text(meaning) ? { word, meaning } : null;
+}
+
+function parseMissed(value: unknown): AnkiMissed | null {
+  const word = parseDayWord(value);
+  const { times } = fields(value);
+  return word && count(times) && times > 0 ? { ...word, times } : null;
+}
+
 function parseKanji(value: unknown): AnkiKanji | null {
   const { chars, levels } = fields(value);
   if (typeof chars !== "string" || typeof levels !== "string") return null;
@@ -81,8 +114,8 @@ function parseWord(value: unknown): AnkiWord | null {
 }
 
 /** every item parsed; null when it is no list, too long, or any item is refused. */
-function list<T>(value: unknown, parse: (item: unknown) => T | null): T[] | null {
-  if (!Array.isArray(value) || value.length > MAX_STATS_ITEMS) return null;
+function list<T>(value: unknown, parse: (item: unknown) => T | null, max = MAX_STATS_ITEMS): T[] | null {
+  if (!Array.isArray(value) || value.length > max) return null;
   const items = value.map(parse);
   return items.includes(null) ? null : (items as T[]);
 }

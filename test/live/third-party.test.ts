@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { POST as postComment } from "../../src/pages/api/comments";
 import { fetchListUpdates } from "../../src/server/anilist";
 import { findTrack, getTrack } from "../../src/server/deezer";
+import { fetchCommits } from "../../src/scripts/github-commits";
 import { fetchContributions } from "../../src/server/github";
 import { fetchLatestListen, fetchListenCount, fetchListens } from "../../src/server/listenbrainz";
 import { call, freshEnv } from "../helpers/api";
@@ -94,6 +95,12 @@ describe("listenbrainz", () => {
 });
 
 describe("github", () => {
+  it("still finds my commits without a token", async () => {
+    const commits = await fetchCommits();
+    expect(commits.length).toBeGreaterThan(0);
+    for (const c of commits) expect(c.date).toMatch(ISO_DAY);
+  });
+
   it("still serves a year of the contributions calendar our parser reads", async () => {
     const days = await fetchContributions();
     expect(days.length).toBeGreaterThanOrEqual(365);
