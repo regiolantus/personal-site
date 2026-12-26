@@ -1,6 +1,6 @@
 // fills every Heatmap card (src/components/Heatmap.astro) from its endpoint:
 // a week-per-column heatmap of the last year, with a tooltip per day.
-import type { HeatmapDay, HeatmapResponse } from "../types/heatmap";
+import type { HeatmapDay, HeatmapItem, HeatmapResponse } from "../types/heatmap";
 import { bindTips } from "./tip";
 import { armReveal, playRevealOnView } from "./reveal";
 
@@ -8,6 +8,8 @@ import { armReveal, playRevealOnView } from "./reveal";
 const MIN_LABEL_GAP = 3;
 /** columns a month label may run across. */
 const MONTH_SPAN = 4;
+/** covers a day's tooltip shows before it only counts the rest. */
+const MAX_ITEMS = 3;
 
 // calendar dates carry no time; read and print them in utc so no zone shifts the day.
 const monthFmt = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
@@ -43,6 +45,8 @@ function mount(root: HTMLElement, endpoint: string, unit: string): void {
   const grid = $<HTMLElement>(".hm-grid");
   const summary = $<HTMLElement>(".hm-summary");
   const tip = $<HTMLElement>(".hm-tip");
+  /** what each day with items was spent on, for its tooltip. */
+  const itemsOf = new WeakMap<HTMLElement, HeatmapItem[]>();
   const units = (n: number) => `${n.toLocaleString("en-US")} ${unit}${n === 1 ? "" : "s"}`;
 
   function render(data: HeatmapResponse): void {
@@ -74,6 +78,7 @@ function mount(root: HTMLElement, endpoint: string, unit: string): void {
       cell.style.setProperty("--c", String(week));
       cell.dataset.level = String(day.level);
       cell.dataset.tip = describe(day);
+      if (day.items?.length) itemsOf.set(cell, day.items);
       frag.append(cell);
     });
     armReveal(root);
@@ -90,7 +95,8 @@ function mount(root: HTMLElement, endpoint: string, unit: string): void {
 
   function describe(day: HeatmapDay): string {
     const when = dayFmt.format(toDate(day.date));
-    if (day.count === 0) return `No ${unit}s on ${when}`;
+    // a day can have an item and no count: a movie, say. the item tells it.
+    if (day.count === 0) return day.items?.length ? when : `No ${unit}s on ${when}`;
     const time = day.minutes ? ` · ${formatMinutes(day.minutes)}` : "";
     return `${units(day.count)}${time} on ${when}`;
   }
@@ -104,7 +110,10 @@ function mount(root: HTMLElement, endpoint: string, unit: string): void {
     return `Active on ${active.length} day${active.length === 1 ? "" : "s"} · Busiest: ${best.count.toLocaleString("en-US")} on ${bestDay}`;
   }
 
-  bindTips(root, tip, grid);
+  bindTips(root, tip, grid, (cell) => {
+    const items = itemsOf.get(cell);
+    return items ? drawItems(items) : null;
+  });
   scroll.addEventListener("scroll", () => (tip.hidden = true), { passive: true });
 
   (SOURCES[endpoint] ?? (() => fromRoute(endpoint)))()
@@ -123,10 +132,35 @@ async function fromRoute(endpoint: string): Promise<HeatmapResponse> {
 }
 
 function el(tag: string, className: string, text: string, col: number, row: number): HTMLElement {
+  const node = make(tag, className, text);
+  node.style.gridArea = `${row} / ${col}`;
+  return node;
+}
+
+/** a day's items for its tooltip: cover, title and note, a row each. */
+function drawItems(items: HeatmapItem[]): HTMLElement {
+  const list = make("div", "hm-items");
+  for (const { title, image, note } of items.slice(0, MAX_ITEMS)) {
+    const row = make("div", "hm-item");
+    const cover = make(image ? "img" : "span", "hm-item-cover");
+    if (image) {
+      (cover as HTMLImageElement).alt = "";
+      (cover as HTMLImageElement).src = image;
+    }
+    const words = make("div", "hm-item-words");
+    words.append(make("div", "hm-item-title", title));
+    if (note) words.append(make("div", "hm-item-note", note));
+    row.append(cover, words);
+    list.append(row);
+  }
+  if (items.length > MAX_ITEMS) list.append(make("div", "hm-item-note", `and ${items.length - MAX_ITEMS} more`));
+  return list;
+}
+
+function make(tag: string, className: string, text = ""): HTMLElement {
   const node = document.createElement(tag);
   node.className = className;
   node.textContent = text;
-  node.style.gridArea = `${row} / ${col}`;
   return node;
 }
 

@@ -7,7 +7,7 @@
 // anilist's own activity history only reaches back a few weeks, so the heatmap
 // is built from the list updates themselves.
 import type { AnilistActivity } from "../types/anilist";
-import type { HeatmapDay, HeatmapResponse } from "../types/heatmap";
+import type { HeatmapDay, HeatmapItem, HeatmapResponse } from "../types/heatmap";
 
 export const ANILIST_USER = "regiolantus";
 /** the account's numeric id: activities are filtered by it, and it survives a rename. */
@@ -39,7 +39,7 @@ const QUERY = `query ($userId: Int, $since: Int, $page: Int, $perPage: Int) {
           episodes
           chapters
           title { english romaji }
-          coverImage { large }
+          coverImage { large medium }
         }
       }
     }
@@ -59,6 +59,8 @@ export interface ListUpdate {
   title: string;
   url: string | null;
   image: string | null;
+  /** the cover at 100px wide, for the heatmap's tooltip. */
+  thumb: string | null;
   episodes: number | null;
   chapters: number | null;
 }
@@ -97,11 +99,31 @@ export async function fetchListUpdates(sinceMs: number): Promise<ListUpdate[]> {
   return updates;
 }
 
+/** one anime on one day of the heatmap. */
+interface DayShow {
+  title: string;
+  image: string | null;
+  episodes: number;
+  finished: boolean;
+}
+
 /** every day of the window ending at `now`, with episodes watched; empty when nothing was updated. */
 export function toHeatmap(updates: ListUpdate[], now: number): HeatmapResponse {
   if (updates.length === 0) return { days: [], total: 0 };
 
   const episodes = new Map<string, number>();
+  const shows = new Map<string, Map<string, DayShow>>();
+  /** the entry of `u`'s anime on its day; several updates in a day share one. */
+  const showOf = (u: ListUpdate): DayShow => {
+    const day = localDay(u.at);
+    const onDay = shows.get(day) ?? new Map<string, DayShow>();
+    shows.set(day, onDay);
+    // seasons can share a title, but not a page.
+    const key = u.url ?? u.title;
+    const show = onDay.get(key) ?? { title: u.title, image: u.thumb, episodes: 0, finished: false };
+    onDay.set(key, show);
+    return show;
+  };
   let chapters = 0;
   let finished = 0;
   for (const u of updates) {
@@ -109,10 +131,13 @@ export function toHeatmap(updates: ListUpdate[], now: number): HeatmapResponse {
     if (u.type === "ANIME" && /^(re)?watched episode$/.test(u.status)) {
       const day = localDay(u.at);
       episodes.set(day, (episodes.get(day) ?? 0) + count);
+      showOf(u).episodes += count;
     } else if (u.type === "MANGA" && /^(re)?read chapter$/.test(u.status)) {
       chapters += count;
     } else if (u.status === "completed") {
       finished++;
+      // anilist logs a last episode, or a movie, only as "completed".
+      if (u.type === "ANIME") showOf(u).finished = true;
     }
   }
 
@@ -122,7 +147,10 @@ export function toHeatmap(updates: ListUpdate[], now: number): HeatmapResponse {
   for (let i = WINDOW_DAYS - 1; i >= 0; i--) {
     const date = new Date(end - i * DAY_MS).toISOString().slice(0, 10);
     const count = episodes.get(date) ?? 0;
-    days.push({ date, count, level: count === 0 ? 0 : 1 + thresholds.filter((t) => count > t).length });
+    const day: HeatmapDay = { date, count, level: count === 0 ? 0 : 1 + thresholds.filter((t) => count > t).length };
+    const watched = shows.get(date);
+    if (watched) day.items = toItems([...watched.values()]);
+    days.push(day);
   }
 
   const highlights: string[] = [];
@@ -130,6 +158,16 @@ export function toHeatmap(updates: ListUpdate[], now: number): HeatmapResponse {
   if (chapters > 0) highlights.push(`${chapters.toLocaleString("en-US")} manga chapter${chapters === 1 ? "" : "s"} read`);
 
   return { days, total: days.reduce((sum, d) => sum + d.count, 0), highlights };
+}
+
+/** a day's anime for its tooltip. the day's own count already covers a lone show's episodes. */
+function toItems(shows: DayShow[]): HeatmapItem[] {
+  return shows.map(({ title, image, episodes, finished }) => {
+    const note: string[] = [];
+    if (shows.length > 1 && episodes > 0) note.push(`${episodes} episode${episodes === 1 ? "" : "s"}`);
+    if (finished) note.push("Finished");
+    return { title, image, ...(note.length > 0 && { note: note.join(" · ") }) };
+  });
 }
 
 /** the card's view of one update. */
@@ -162,7 +200,7 @@ interface RawActivity {
     episodes?: unknown;
     chapters?: unknown;
     title?: { english?: unknown; romaji?: unknown };
-    coverImage?: { large?: unknown };
+    coverImage?: { large?: unknown; medium?: unknown };
   } | null;
 }
 
@@ -182,6 +220,7 @@ function parseUpdate(value: unknown): ListUpdate | null {
     title,
     url: https(media.siteUrl),
     image: https(media.coverImage?.large),
+    thumb: https(media.coverImage?.medium),
     episodes: positive(media.episodes),
     chapters: positive(media.chapters),
   };

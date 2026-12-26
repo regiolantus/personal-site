@@ -146,6 +146,38 @@ describe("tooltip", () => {
     expect(tip.hidden).toBe(true);
   });
 
+  it("shows what the day was spent on, with covers", async () => {
+    const item = (n: number) => ({ title: `Show ${n}`, image: `https://covers.test/${n}.png` });
+    const days = makeDays("2026-06-14", 4, (i) => (i === 3 ? 0 : 2));
+    days[0].items = [{ ...item(1), note: "Finished" }, { title: "<b>No cover</b>", image: null }];
+    days[1].items = [1, 2, 3, 4, 5].map(item);
+    days[3].items = [item(6)];
+    await mountAnki({ days, total: 6 });
+    const tip = $(".hm-tip", card()!);
+    const hover = (i: number) => cells()[i].dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    const titles = () => [...tip.querySelectorAll(".hm-item-title")].map((t) => t.textContent);
+    const covers = () => [...tip.querySelectorAll("img")].map((i) => i.src);
+
+    hover(0);
+    expect(tip.textContent).toContain("2 reviews on Sun, Jun 14, 2026");
+    expect(titles()).toEqual(["Show 1", "<b>No cover</b>"]);
+    expect(covers()).toEqual(["https://covers.test/1.png"]);
+    expect($(".hm-item-note", tip).textContent).toBe("Finished");
+
+    hover(1);
+    expect(titles()).toEqual(["Show 1", "Show 2", "Show 3"]);
+    expect(tip.textContent).toContain("and 2 more");
+
+    // a day without items goes back to its text alone.
+    hover(2);
+    expect(tip.children).toHaveLength(0);
+
+    // nothing counted, but something to show: only the date, not "No reviews".
+    hover(3);
+    expect(tip.firstChild!.textContent).toBe("Wed, Jun 17, 2026");
+    expect(titles()).toEqual(["Show 6"]);
+  });
+
   it("hides when hovering the grid between cells", async () => {
     await mountAnki({ days: makeDays("2026-06-14", 3, () => 2), total: 6 });
     const tip = $(".hm-tip", card()!);

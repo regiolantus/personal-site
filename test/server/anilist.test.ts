@@ -42,6 +42,7 @@ describe("fetchListUpdates", () => {
         title: "Girls' Last Tour",
         url: "https://anilist.co/anime/99420",
         image: "https://s4.anilist.co/cover.png",
+        thumb: "https://s4.anilist.co/thumb.png",
         episodes: 12,
         chapters: null,
       },
@@ -83,12 +84,12 @@ describe("fetchListUpdates", () => {
       { createdAt: 1, status: "watched episode", media: null },
       raw({ english: null, romaji: "  " }),
       raw({ type: "NOVEL" as "MANGA" }),
-      raw({ url: "javascript:alert(1)", image: "http://insecure.test/x.png" }),
+      raw({ url: "javascript:alert(1)", image: "http://insecure.test/x.png", thumb: "http://insecure.test/x.png" }),
     ])));
     const { fetchListUpdates } = await server();
     const updates = await fetchListUpdates(NOW);
     expect(updates).toHaveLength(1);
-    expect(updates[0]).toMatchObject({ url: null, image: null });
+    expect(updates[0]).toMatchObject({ url: null, image: null, thumb: null });
   });
 
   it("throws on an http error", async () => {
@@ -126,6 +127,7 @@ function update(o: Partial<ListUpdate> = {}): ListUpdate {
     title: "Girls' Last Tour",
     url: "https://anilist.co/anime/99420",
     image: "https://s4.anilist.co/cover.png",
+    thumb: "https://s4.anilist.co/thumb.png",
     episodes: 12,
     chapters: null,
     ...o,
@@ -174,6 +176,45 @@ describe("toHeatmap", () => {
     ], NOW);
     expect(heatmap.total).toBe(0);
     expect(heatmap.highlights).toEqual(["Finished 2 titles", "10 manga chapters read"]);
+  });
+
+  describe("a day's shows", () => {
+    const THUMB = "https://s4.anilist.co/thumb.png";
+    async function itemsOn(date: string, updates: ListUpdate[]) {
+      const { toHeatmap } = await server();
+      return toHeatmap(updates, NOW).days.find((d) => d.date === date)!.items;
+    }
+
+    it("names the anime once, however many updates the day had", async () => {
+      expect(await itemsOn("2026-12-03", [update({ progress: "4" }), update({ progress: "1 - 3" })])).toEqual([
+        { title: "Girls' Last Tour", image: THUMB },
+      ]);
+    });
+
+    it("splits the episodes when there were several, telling apart shows of the same title", async () => {
+      expect(await itemsOn("2026-12-03", [
+        update({ progress: "1" }),
+        update({ progress: "2 - 4", url: "https://anilist.co/anime/2", thumb: null }),
+      ])).toEqual([
+        { title: "Girls' Last Tour", image: THUMB, note: "1 episode" },
+        { title: "Girls' Last Tour", image: null, note: "3 episodes" },
+      ]);
+    });
+
+    it("has a finished movie, which has no episode to count", async () => {
+      expect(await itemsOn("2026-12-03", [update({ title: "K-ON!: The Movie", status: "completed", progress: null })])).toEqual([
+        { title: "K-ON!: The Movie", image: THUMB, note: "Finished" },
+      ]);
+    });
+
+    it("leaves out manga, plans and pauses", async () => {
+      expect(await itemsOn("2026-12-03", [
+        update({ status: "plans to watch", progress: null }),
+        update({ status: "paused watching", progress: null }),
+        update({ status: "completed", progress: null, type: "MANGA" }),
+        update({ status: "read chapter", progress: "1", type: "MANGA" }),
+      ])).toBeUndefined();
+    });
   });
 
   it("counts a progress it cannot read as one episode", async () => {

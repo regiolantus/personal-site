@@ -14,6 +14,7 @@ export interface RawOptions {
   episodes?: number | null;
   chapters?: number | null;
   image?: string | null;
+  thumb?: string | null;
   url?: string | null;
 }
 
@@ -30,7 +31,10 @@ export function raw(o: RawOptions = {}) {
       episodes: o.episodes === undefined ? 12 : o.episodes,
       chapters: o.chapters === undefined ? null : o.chapters,
       title: { english: o.english === undefined ? "Girls' Last Tour" : o.english, romaji: o.romaji ?? "Shoujo Shuumatsu Ryokou" },
-      coverImage: { large: o.image === undefined ? "https://s4.anilist.co/cover.png" : o.image },
+      coverImage: {
+        large: o.image === undefined ? "https://s4.anilist.co/cover.png" : o.image,
+        medium: o.thumb === undefined ? "https://s4.anilist.co/thumb.png" : o.thumb,
+      },
     },
   };
 }

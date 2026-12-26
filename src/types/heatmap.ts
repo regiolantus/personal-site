@@ -9,6 +9,16 @@ export interface HeatmapDay {
   level: number;
   /** time spent that day, when the source tracks it. */
   minutes?: number;
+  /** what the day was spent on, shown with its cover in the tooltip, when the source tracks it. */
+  items?: HeatmapItem[];
+}
+
+export interface HeatmapItem {
+  title: string;
+  /** a small https cover, or null when there is none. */
+  image: string | null;
+  /** a short line under the title, e.g. "3 episodes · Finished". */
+  note?: string;
 }
 
 export interface HeatmapResponse {
