@@ -10,6 +10,7 @@ import { findTrack, getTrack } from "../../src/server/deezer";
 import { fetchCommits } from "../../src/scripts/github-commits";
 import { fetchContributions } from "../../src/server/github";
 import { fetchLatestListen, fetchListenCount, fetchListens } from "../../src/server/listenbrainz";
+import { fakeAi } from "../helpers/ai";
 import { call, freshEnv } from "../helpers/api";
 import { env, settleWaitUntil } from "../helpers/cloudflare-workers";
 
@@ -80,12 +81,14 @@ describe("listenbrainz", () => {
     expect(newer.every((t) => t > latest.at(-1)!)).toBe(true);
   });
 
-  it("names an artist on every listen, a believable length on most, and the first listen", async () => {
-    const page = await fetchListens({}, 50);
+  it("names an artist on every listen, a believable length on some, and the first listen", async () => {
+    const page = await fetchListens({}, 250);
     expect(page.firstListen).toBeGreaterThan(1_000_000_000);
     expect(page.listens.every((l) => l.artist.length > 0)).toBe(true);
+    // listens imported from last.fm carry no length, so only some have one; none
+    // at all would mean the api changed the field we read.
     if (page.listens.length >= 10) {
-      expect(page.listens.filter((l) => l.ms !== null).length).toBeGreaterThan(page.listens.length / 2);
+      expect(page.listens.filter((l) => l.ms !== null).length).toBeGreaterThan(0);
     }
   });
 
@@ -138,21 +141,22 @@ describe("anilist", () => {
 });
 
 describe("turnstile siteverify, through POST /api/comments", () => {
-  // cloudflare's documented test keys: https://developers.cloudflare.com/turnstile/troubleshooting/testing/
+  // automod is faked as safe: workers ai has no binding here, and without one it
+  // holds every comment. cloudflare's documented test keys: https://developers.cloudflare.com/turnstile/troubleshooting/testing/
   const ALWAYS_PASS = "1x0000000000000000000000000000000AA";
   const ALWAYS_FAIL = "2x0000000000000000000000000000000AA";
   const DUMMY_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
   const comment = { page: "/about", name: "Live test", body: "hello", token: DUMMY_TOKEN };
 
   it("accepts a comment when siteverify passes", async () => {
-    const db = freshEnv({ TURNSTILE_SECRET: ALWAYS_PASS });
+    const db = freshEnv({ TURNSTILE_SECRET: ALWAYS_PASS, AI: fakeAi() });
     const res = await call(postComment, "/api/comments", { body: comment });
     expect(res.status).toBe(201);
     expect(db.rows("SELECT name FROM comments")).toEqual([{ name: "Live test" }]);
   });
 
   it("refuses a comment when siteverify fails", async () => {
-    const db = freshEnv({ TURNSTILE_SECRET: ALWAYS_FAIL });
+    const db = freshEnv({ TURNSTILE_SECRET: ALWAYS_FAIL, AI: fakeAi() });
     const res = await call(postComment, "/api/comments", { body: comment });
     expect(res.status).toBe(403);
     expect(db.rows("SELECT * FROM comments")).toEqual([]);
@@ -161,7 +165,7 @@ describe("turnstile siteverify, through POST /api/comments", () => {
 
 describe.skipIf(!process.env.LIVE_DISCORD_WEBHOOK_URL)("discord webhook", () => {
   it("accepts the notification payload", async () => {
-    freshEnv({ TURNSTILE_SECRET: "1x0000000000000000000000000000000AA" });
+    freshEnv({ TURNSTILE_SECRET: "1x0000000000000000000000000000000AA", AI: fakeAi() });
     env.DISCORD_WEBHOOK_URL = process.env.LIVE_DISCORD_WEBHOOK_URL;
     const errors: unknown[] = [];
     const original = console.error;

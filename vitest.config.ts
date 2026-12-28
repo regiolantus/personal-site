@@ -48,13 +48,16 @@ export default defineConfig({
       },
       {
         extends: true,
+        // the real listenbrainz asks for at most one call a second.
+        define: { __LB_MIN_GAP_MS__: "1000" },
         test: {
           name: "live",
           environment: "node",
           include: ["test/live/**/*.test.ts"],
-          // real networks are slow and occasionally flaky.
-          testTimeout: 20_000,
-          retry: 1,
+          // real networks are slow and occasionally flaky: room for two 12s
+          // listenbrainz calls, and a pause so a retry can outlast a blip.
+          testTimeout: 30_000,
+          retry: { count: 2, delay: 5_000 },
         },
       },
     ],
