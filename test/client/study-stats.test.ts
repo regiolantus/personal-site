@@ -6,8 +6,12 @@ import { json, mockFetch, type FetchMock } from "../helpers/fetch";
 import { $, mountFixture, runScript } from "./dom";
 
 let net: FetchMock;
+/** happy-dom has no document.fonts. this one has every character but 罹 in oyatsupokke. */
+const loadFont = vi.fn(async (font: string, text: string) => (font.includes("Oyatsupokke") && text.includes("罹") ? [] : [{}]));
 beforeEach(() => {
   net = mockFetch();
+  loadFont.mockReset();
+  Object.defineProperty(document, "fonts", { configurable: true, value: { load: loadFont } });
 });
 
 function stats(extra: Partial<AnkiStats> = {}): AnkiStats {
@@ -118,6 +122,26 @@ describe("the study stats", () => {
     // never forgotten: nothing to say about it.
     expect(document.querySelector(".st-word-lapses")).toBeNull();
     expect($(".st-quiz-start").hidden).toBe(true);
+  });
+
+  it("loads every pile's fonts at the start, so a tab click loads none", async () => {
+    const rare = { word: "罹る", reading: "かかる", meaning: "to catch (an illness)", lapses: 7 };
+    await start(answer(stats({ stuck: [cat], newest: [dog, rare] })));
+    const asked = (family: string) => loadFont.mock.calls.filter(([font]) => font.includes(family)).map(([, text]) => text);
+    // the words of the piles not shown yet, and their readings.
+    expect(asked("Oyatsupokke")).toEqual(expect.arrayContaining([..."支給猫ねこ犬いぬ罹"]));
+    // the second face only for what the first lacks.
+    expect(asked("Yomogi")).toEqual(["罹"]);
+
+    loadFont.mockClear();
+    document.querySelectorAll<HTMLButtonElement>(".st-tabs button")[2].click();
+    expect(loadFont).not.toHaveBeenCalled();
+  });
+
+  it("shows the words even when the fonts fail to load", async () => {
+    loadFont.mockRejectedValue(new Error("offline"));
+    await start(answer(stats()));
+    expect(cards().map(front)).toEqual(["支給", "しかも"]);
   });
 
   it("turns a card without motion when less of it is wanted", async () => {

@@ -22,7 +22,6 @@ export function renderWords(section: HTMLElement, { words, stuck = [], newest = 
   const list = section.querySelector(".st-word-list")!;
   const start = section.querySelector<HTMLButtonElement>(".st-quiz-start")!;
   const tabs = section.querySelector<HTMLElement>(".st-tabs")!;
-  // a pile's cards are made when it is shown, so its kanji load no fonts before.
   const show = (shown: number) => {
     list.replaceChildren(
       ...piles[shown].words.map((word) => {
@@ -46,7 +45,24 @@ export function renderWords(section: HTMLElement, { words, stuck = [], newest = 
   if (piles.length === 1) section.querySelector("h2")!.textContent = words.length ? "Words I keep forgetting" : "Words from my flashcards";
   else tabs.hidden = false;
   show(0);
+  loadFonts(piles.flatMap((pile) => pile.words));
   mountQuiz(section, words);
+}
+
+/**
+ * fetches the font slices every pile needs while the page is still filling in.
+ * a slice that lands makes the browser lay out all the page's text again, which
+ * flashed the whole page the first time a tab was clicked.
+ */
+function loadFonts(words: AnkiWord[]): void {
+  for (const char of new Set(words.flatMap(({ word, reading }) => [...word, ...reading]))) {
+    // yomogi only for what oyatsupokke lacks, as in src/styles/study.css.
+    document.fonts
+      .load("1em Oyatsupokke", char)
+      .then((faces) => (faces.length > 0 ? faces : document.fonts.load("1em Yomogi", char)))
+      // the words still show, in a fallback face.
+      .catch(() => {});
+  }
 }
 
 /** one card at a time, in a new order each go; the score stays on the page. */
