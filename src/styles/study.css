@@ -435,14 +435,9 @@ button.st-flip:hover {
   --ms-figure: 5.25rem;
 }
 
-/* the page: every card one width, the heatmap's (760px inside its padding) */
+/* the page: every card one width (760px inside its padding) */
 .study-page {
   max-width: calc(760px + 2rem);
-}
-
-.study-page .heatmap {
-  max-width: none;
-  margin: 1.5rem 0;
 }
 
 /* wide screens: the goal, the wall and the flashcards run the full width, and
@@ -487,13 +482,9 @@ button.st-flip:hover {
   }
 
   .study-page .st-numbers {
-    grid-area: 6 / 2 / span 2;
+    grid-area: 6 / 2;
     align-self: start;
     margin-top: 2rem;
-  }
-
-  .study-page:has(.study-stats) > .heatmap {
-    grid-area: 7 / 1;
   }
 }
 

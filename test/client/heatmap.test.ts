@@ -10,9 +10,13 @@ const load = () => import("../../src/scripts/heatmap");
 const DAY_MS = 86_400_000;
 
 let net: FetchMock;
+/** happy-dom has no document.fonts. */
+const loadFont = vi.fn<(font: string, text: string) => Promise<object[]>>();
 
 beforeEach(() => {
   net = mockFetch();
+  loadFont.mockReset().mockResolvedValue([{}]);
+  Object.defineProperty(document, "fonts", { configurable: true, value: { load: loadFont } });
 });
 
 /** `n` consecutive days from `start`, counts from `count(i)`. */
@@ -193,6 +197,65 @@ describe("tooltip", () => {
     expect([...tip.querySelectorAll(".hm-item-note")].map((n) => n.textContent)).toEqual(["New words", "explosion", "and 22 more"]);
     expect($<HTMLElement>(".hm-item-title", tip).lang).toBe("ja");
     expect(tip.querySelector(".hm-item-cover")).toBeNull();
+  });
+
+  describe("japanese words", () => {
+    const word = (title: string) => ({ title, note: "meaning", lang: "ja" });
+    const hover = (i: number) => cells()[i].dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+    const titles = () => [...card()!.querySelectorAll(".hm-tip .hm-item-title")].map((t) => t.textContent);
+
+    it("loads the font for every word a tooltip can show at the start, so a hover loads none", async () => {
+      const days = makeDays("2026-06-14", 3, () => 2);
+      days[0].items = ["爆発", "発見", "猫", "犬"].map(word);
+      days[1].items = [{ title: "Show 1", image: null }];
+      days[2].items = [word("猫")];
+      await mountAnki({ days, total: 6 });
+      // not the fourth word, which is only counted, nor a character twice.
+      expect(loadFont.mock.calls.map(([, text]) => text)).toEqual([..."爆発見猫"]);
+
+      loadFont.mockClear();
+      [0, 1, 2].forEach(hover);
+      expect(loadFont).not.toHaveBeenCalled();
+    });
+
+    it("holds a day's words back until their font lands, then fills the open tooltip in", async () => {
+      const land = new Map<string, () => void>();
+      loadFont.mockImplementation((_, text) => new Promise((resolve) => land.set(text, () => resolve([{}]))));
+      const days = makeDays("2026-06-14", 2, () => 2);
+      days[0].items = [word("猫")];
+      days[1].items = [word("犬")];
+      await mountAnki({ days, total: 4 });
+      const tip = $(".hm-tip", card()!);
+
+      hover(0);
+      expect(tip.textContent).toBe("2 reviews on Sun, Jun 14, 2026");
+      // another day's font changes nothing here.
+      land.get("犬")!();
+      await flush();
+      expect(titles()).toEqual([]);
+
+      land.get("猫")!();
+      await flush();
+      expect(titles()).toEqual(["猫"]);
+      hover(1);
+      expect(titles()).toEqual(["犬"]);
+    });
+
+    it("takes what the first face lacks from the second, and shows the words when a font fails", async () => {
+      loadFont.mockImplementation(async (font, text) => {
+        if (text === "犬") throw new Error("offline");
+        return font.includes("Oyatsupokke") ? [] : [{}];
+      });
+      const days = makeDays("2026-06-14", 2, () => 2);
+      days[0].items = [word("罹")];
+      days[1].items = [word("犬")];
+      await mountAnki({ days, total: 4 });
+      expect(loadFont).toHaveBeenCalledWith(expect.stringContaining("Lemi XiaoYu"), "罹");
+      hover(0);
+      expect(titles()).toEqual(["罹"]);
+      hover(1);
+      expect(titles()).toEqual(["犬"]);
+    });
   });
 
   it("hides when hovering the grid between cells", async () => {

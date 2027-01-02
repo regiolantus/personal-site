@@ -1,0 +1,6 @@
+# the sliced fonts carry a hash of their contents in their names (scripts/slice-font.py),
+# so a browser can keep them for a year: a changed slice gets a new name.
+/assets/fonts/oyatsupokke/*
+  Cache-Control: public, max-age=31536000, immutable
+/assets/fonts/lemi-xiaoyu/*
+  Cache-Control: public, max-age=31536000, immutable

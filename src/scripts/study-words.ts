@@ -1,6 +1,7 @@
 // the flashcards on /study (src/components/StudyStats.astro): up to three piles
 // of words, each card flipped by a click, and a quiz on the forgotten ones.
 import type { AnkiStats, AnkiWord } from "../types/anki";
+import { loadJapanese } from "./japanese-fonts";
 
 const numFmt = new Intl.NumberFormat("en-US");
 
@@ -45,24 +46,10 @@ export function renderWords(section: HTMLElement, { words, stuck = [], newest = 
   if (piles.length === 1) section.querySelector("h2")!.textContent = words.length ? "Words I keep forgetting" : "Words from my flashcards";
   else tabs.hidden = false;
   show(0);
-  loadFonts(piles.flatMap((pile) => pile.words));
+  // every pile's, while the page is still filling in, so a tab click loads none.
+  // yomogi has what oyatsupokke lacks, as in src/styles/study.css.
+  void loadJapanese(piles.flatMap((pile) => pile.words.map(({ word, reading }) => word + reading)).join(""), "Yomogi");
   mountQuiz(section, words);
-}
-
-/**
- * fetches the font slices every pile needs while the page is still filling in.
- * a slice that lands makes the browser lay out all the page's text again, which
- * flashed the whole page the first time a tab was clicked.
- */
-function loadFonts(words: AnkiWord[]): void {
-  for (const char of new Set(words.flatMap(({ word, reading }) => [...word, ...reading]))) {
-    // yomogi only for what oyatsupokke lacks, as in src/styles/study.css.
-    document.fonts
-      .load("1em Oyatsupokke", char)
-      .then((faces) => (faces.length > 0 ? faces : document.fonts.load("1em Yomogi", char)))
-      // the words still show, in a fallback face.
-      .catch(() => {});
-  }
 }
 
 /** one card at a time, in a new order each go; the score stays on the page. */

@@ -1,6 +1,7 @@
 // fills every Heatmap card (src/components/Heatmap.astro) from its endpoint:
 // a week-per-column heatmap of the last year, with a tooltip per day.
 import type { HeatmapDay, HeatmapResponse } from "../types/heatmap";
+import { loadJapanese } from "./japanese-fonts";
 import { bindTips } from "./tip";
 import { armReveal, playRevealOnView } from "./reveal";
 
@@ -53,6 +54,10 @@ function mount(root: HTMLElement, endpoint: string, unit: string): void {
   const tip = $<HTMLElement>(".hm-tip");
   /** the day behind each cell, for its tooltip. */
   const dayOf = new WeakMap<Element, HeatmapDay>();
+  /** days whose japanese words still wait for their font. */
+  const waiting = new Set<HeatmapDay>();
+  /** the day last pointed at. */
+  let pointed: HeatmapDay | undefined;
   const units = (n: number) => `${n.toLocaleString("en-US")} ${unit}${n === 1 ? "" : "s"}`;
 
   function render(data: HeatmapResponse): void {
@@ -97,6 +102,22 @@ function mount(root: HTMLElement, endpoint: string, unit: string): void {
     // newest days sit at the right; show them first when the grid must scroll.
     scroll.scrollLeft = scroll.scrollWidth;
     playRevealOnView(root);
+    loadWords(days);
+  }
+
+  /** loads the font for every tooltip's japanese words now, so pointing at a day loads none. until a
+      day's words can be drawn for good, its tooltip has only its first line. */
+  function loadWords(days: HeatmapDay[]): void {
+    for (const day of days) {
+      const words = (day.items ?? []).slice(0, MAX_ITEMS).filter((item) => item.lang === "ja");
+      if (words.length === 0) continue;
+      waiting.add(day);
+      // lemi xiaoyu has what oyatsupokke lacks, as in --font-body (src/styles/style.css).
+      void loadJapanese(words.map((item) => item.title).join(""), "Lemi XiaoYu").then(() => {
+        waiting.delete(day);
+        if (pointed === day) redrawTip();
+      });
+    }
   }
 
   function describe(day: HeatmapDay): string {
@@ -118,8 +139,8 @@ function mount(root: HTMLElement, endpoint: string, unit: string): void {
   }
 
   const redrawTip = bindTips(root, tip, grid, (cell) => {
-    const day = dayOf.get(cell);
-    return day?.items?.length ? drawItems(day) : null;
+    const day = (pointed = dayOf.get(cell));
+    return day?.items?.length && !waiting.has(day) ? drawItems(day) : null;
   });
   scroll.addEventListener("scroll", () => (tip.hidden = true), { passive: true });
 

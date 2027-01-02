@@ -157,11 +157,6 @@ describe("AnkiActivity", () => {
     expect(await render(AnkiActivity, "/", { moreHref: "/study" })).toMatch(/<a class="hm-more" href="\/study">/);
     expect(await render(AnkiActivity)).not.toContain("hm-more");
   });
-
-  it("is its own sheet only when asked", async () => {
-    expect(await render(AnkiActivity, "/study", { sheet: true })).toMatch(/class="heatmap sketch"/);
-    expect(await render(AnkiActivity)).not.toContain("sketch");
-  });
 });
 
 describe("TasteCompare", () => {

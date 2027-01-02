@@ -1,16 +1,14 @@
 ---
 // my japanese so far: cards left, a wall of kanji, words as flashcards, my anki
-// decks, the numbers, then a year of reviews. all pushed by the anki add-on
+// decks, then the numbers. all pushed by the anki add-on
 // (https://github.com/regiolantus/anki-site-stats).
 import Default from "../layouts/Default.astro";
 import StudyStats from "../components/StudyStats.astro";
-import AnkiActivity from "../components/AnkiActivity.astro";
 ---
 <Default title="Study">
 <div class="study-page">
   <h1 class="page-title">Study</h1>
   <p class="lede">Reviewed <a href="https://apps.ankiweb.net" target="_blank" rel="noopener">Anki</a> cards.</p>
   <StudyStats />
-  <AnkiActivity sheet />
 </div>
 </Default>
